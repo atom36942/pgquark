@@ -1,0 +1,30 @@
+[package]
+name = "pgquark"
+version = "0.1.0"
+edition = "2024"
+description = "A fast, safe Postgres client in your browser: browse, edit and query any database from one small binary"
+license = "MIT"
+repository = "https://github.com/atom36942/pgquark"
+readme = "README.md"
+keywords = ["postgres", "postgresql", "database", "sql", "gui"]
+categories = ["command-line-utilities", "database"]
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"] }
+deadpool-postgres = "0.15"
+futures-util = "0.3"
+getrandom = "0.4"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-postgres = "0.7"
+tokio-postgres-rustls = "0.14"
+webpki-roots = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
+[lints.rust]
+unsafe_code = "forbid"
