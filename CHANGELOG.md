@@ -13,6 +13,10 @@
 - SQL completions while you type: tables and views (`schema.` lists that schema's), columns of the tables in the query, by name or alias (`c.` after `FROM crm.company c`), and keywords. ↑/↓ choose, Enter or Tab take one, Esc closes, Ctrl+Space opens the list.
 - Relationships (More menu): a diagram of the schema's tables, with a line for each foreign key to the column it points at; hover a table to follow its links, click a name to open it, zoom with the buttons or ⌘ scroll. Large schemas start with only the tables that have relationships.
 - Downloads in Excel (`.xlsx`, one sheet, numbers as numbers, up to Excel's 1,048,575 rows) and JSON (one array of objects), streamed like the others.
+- A quieter layout: one light header (dark in the dark theme) with the open table's tabs and, on the right, Jump to table (⌘K), SQL, the read-only or writes-on badge, and a ☰ menu (theme, database info, health, server, relationships, refresh, keyboard shortcuts, disconnect, version). The sidebar starts with the database and its host (a click shows its URL), then the schema, Tables · Views · Matviews, the filter and the list.
+- The SQL bar starts with Run (⌘↵); each button has an icon; Reset is now a quiet Clear. The editor has line numbers.
+- `?` lists the keyboard shortcuts, `/` filters the sidebar, ⌘B (Ctrl+B) shows or hides the sidebar.
+- The schema picker shows its dropdown arrow again.
 - README: screenshots, a comparison with pgAdmin, DBeaver and TablePlus, every way to install, how the command and `PATH` work, and the `sslmode` rules.
 
 ## 0.1.0 (2026-12-18)
