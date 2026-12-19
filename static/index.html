@@ -1749,7 +1749,12 @@ function setSideTab(kind, triggerRender = true){
 }
 
 for(const btn of document.querySelectorAll('#sidetabs .side-tab')){
-  btn.onclick = () => { setSideTab(btn.dataset.kind); if(btn.dataset.kind==='sql') openRunner(); };    // SQL: the runner on the right, the history on the left
+  btn.onclick = () => {
+    const kind=btn.dataset.kind, fromSql=S.sideTab==='sql';
+    setSideTab(kind);
+    if(kind==='sql') openRunner();
+    else if(fromSql && S.last && S.last.schema===S.schema && S.last.kind===kind && (((S.tree[S.schema]||{})[kind])||[]).some(o=>o.name===S.last.name)) openObject(S.last.name, kind);
+  };    // leaving SQL for the kind last open: that object again    // SQL: the runner on the right, the history on the left
 }
 
 // The schema shown: the one chosen before if the database has it, else public, else the first. The picker shows only with more than one.
@@ -2138,6 +2143,7 @@ for(const tools of document.querySelectorAll('.detail-tools')){
 }
 async function openObject(table, kind, initialTab = 'rows', first = null){    /* first: the rows request already sent (a reload asks for it with the table list) */
   const targetKind = kind || 'table';
+  S.last={schema:S.schema, kind:targetKind, name:table};    // what Tables, Views or Matviews reopen when leaving SQL
   if(targetKind !== S.sideTab && (targetKind === 'table' || targetKind === 'view' || targetKind === 'materialized_view')){
     setSideTab(targetKind, true);
   }
