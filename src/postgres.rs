@@ -1,4 +1,4 @@
-// Connecting to Postgres: TLS by rustls (public CAs), the connection settings, the pool.
+// Connecting to Postgres: the connection settings and TLS (src/tls.rs) read from one URL, the pool.
 
 use std::future::Future;
 use std::time::Duration;
@@ -12,15 +12,10 @@ use crate::constant::{
     POSTGRES_CONNECT_TIMEOUT_SEC, POSTGRES_KEEPALIVE_IDLE_SEC, POSTGRES_KEEPALIVE_INTERVAL_SEC, POSTGRES_KEEPALIVE_RETRIES, POSTGRES_POOL_WAIT_TIMEOUT_SEC, POSTGRES_UNANSWERED_TIMEOUT_SEC,
 };
 
-// URL `sslmode`: require (must), disable (never), unset (if offered). Encrypted always verifies cert and name against public CAs.
-pub fn tls() -> Tls {
-    let roots = rustls::RootCertStore::from_iter(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-    let config = rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(rustls::crypto::ring::default_provider()))
-        .with_safe_default_protocol_versions()
-        .expect("the built-in TLS versions are valid")
-        .with_root_certificates(roots)
-        .with_no_client_auth();
-    Tls(MakeRustlsConnect::new(config))
+// One URL (or key=value string) as tokio-postgres's settings and the TLS it asks for, as psql reads it (src/tls.rs).
+pub fn target(postgres_url: &str) -> Result<(tokio_postgres::Config, Tls), String> {
+    let (rest, settings) = crate::tls::split(postgres_url)?;
+    Ok((config(&rest)?, Tls(MakeRustlsConnect::new(crate::tls::client_config(&settings)?))))
 }
 
 // Per-host TLS, built before connecting. Unix socket (`postgres://%2Ftmp/shop`): no connector, never TLS
@@ -68,8 +63,8 @@ where
     }
 }
 
-pub fn pool_create(postgres_url: &str, size_max: usize) -> Result<Pool, String> {
-    let manager = Manager::from_config(config(postgres_url)?, tls(), ManagerConfig { recycling_method: RecyclingMethod::Fast });
+pub fn pool_create(config: tokio_postgres::Config, tls: Tls, size_max: usize) -> Result<Pool, String> {
+    let manager = Manager::from_config(config, tls, ManagerConfig { recycling_method: RecyclingMethod::Fast });
     Pool::builder(manager)
         .max_size(size_max)
         // LIFO: the last-used connection stays warm (kept statements, server cache)
@@ -81,8 +76,8 @@ pub fn pool_create(postgres_url: &str, size_max: usize) -> Result<Pool, String> 
         .map_err(|error| format!("postgres pool cannot be created: {error}"))
 }
 
-// the pool's connections and the console's own: `config(...)?.connect(tls())`
-pub fn config(postgres_url: &str) -> Result<tokio_postgres::Config, String> {
+// the pool's connections and the console's own, from what `target` leaves of the URL
+fn config(postgres_url: &str) -> Result<tokio_postgres::Config, String> {
     let mut config: tokio_postgres::Config = postgres_url.parse().map_err(|error| format!("not a valid Postgres URL: {error}"))?;
     if config.get_ssl_mode() == tokio_postgres::config::SslMode::Require && config.get_hosts().iter().any(|host| !matches!(host, tokio_postgres::config::Host::Tcp(_))) {
         return Err("a unix socket with sslmode=require, which Postgres never encrypts: write sslmode=disable, or leave it out".to_string());

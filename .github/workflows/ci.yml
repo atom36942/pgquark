@@ -1,5 +1,6 @@
 # Every push and pull request: format, lints, every test against a throwaway Postgres. A push to main whose tests pass is
-# released when Cargo.toml's version is new and CHANGELOG.md's top entry is that version: binaries for macOS, Linux and Windows.
+# released when Cargo.toml's version is new and CHANGELOG.md's top entry is that version: binaries for macOS, Linux and Windows,
+# the Homebrew formula (Formula/pgquark.rb, committed to main) and the container image ghcr.io/atom36942/pgquark.
 name: ci
 on:
   push:
@@ -34,6 +35,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --release --locked --all-targets -- -D warnings
       - run: cargo test --release --locked
+      - run: sh -n install.sh && sh -n .github/formula.sh
   # decides once whether this push is a release: v<version> not tagged yet and the CHANGELOG entry written
   plan:
     needs: test
@@ -99,6 +101,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      packages: write
     concurrency: release
     env:
       GH_TOKEN: ${{ github.token }}
@@ -114,3 +117,31 @@ jobs:
           (cd dist && sha256sum pgquark-* > SHA256SUMS)
           .github/changelog-entry.sh "$version" > "$RUNNER_TEMP/notes.md"
           gh release create "v$version" --target "$GITHUB_SHA" --title "$version" --notes-file "$RUNNER_TEMP/notes.md" dist/*
+      # brew tap atom36942/pgquark https://github.com/atom36942/pgquark && brew install pgquark
+      - name: Homebrew formula
+        run: |
+          version="${{ needs.plan.outputs.version }}"
+          .github/formula.sh "$version" dist/SHA256SUMS > Formula/pgquark.rb
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/pgquark.rb
+          git commit -m "Formula: pgquark $version"
+          git push origin HEAD:main
+      # the same Linux binaries in an image for amd64 and arm64 (no step runs inside it, so no emulation is needed)
+      - name: Container image
+        run: |
+          version="${{ needs.plan.outputs.version }}"
+          for pair in amd64:x86_64 arm64:aarch64; do
+            arch="${pair%%:*}"; target="${pair#*:}-unknown-linux-musl"
+            mkdir -p "dist/linux/$arch"
+            tar -xzf "dist/pgquark-$version-$target.tar.gz" -C "$RUNNER_TEMP"
+            cp "$RUNNER_TEMP/pgquark-$version-$target/pgquark" "dist/linux/$arch/"
+          done
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker buildx create --use
+          image=ghcr.io/atom36942/pgquark
+          docker buildx build --platform linux/amd64,linux/arm64 -f .github/release.Dockerfile \
+            --label org.opencontainers.image.source=https://github.com/atom36942/pgquark \
+            --label org.opencontainers.image.description="A fast, safe Postgres client in your browser" \
+            --label org.opencontainers.image.licenses=MIT \
+            -t "$image:$version" -t "$image:latest" --push .

@@ -19,6 +19,7 @@ serde_json = { version = "1", features = ["preserve_order"] }
 tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tokio-postgres = "0.7"
 tokio-postgres-rustls = "0.14"
+rustls-native-certs = "0.8"
 webpki-roots = "1"
 
 [profile.release]

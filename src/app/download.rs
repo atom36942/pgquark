@@ -40,8 +40,8 @@ pub async fn stream(connection: &Connection, body: &Value) -> Result<Response, S
 
     // task owns the connection; small queue so a slow download doesn't buffer the result
     let (sender, mut receiver) = mpsc::channel::<Result<Bytes, String>>(STREAM_QUEUE_CHUNKS);
+    let cancel = connection.cancel(&client);
     tokio::spawn(async move {
-        let cancel = client.cancel_token();
         let work = async {
             match (file_format.as_str(), select) {
                 ("csv", select) => csv_send(&client, &sql, select.as_deref(), is_read_only, &sender).await,

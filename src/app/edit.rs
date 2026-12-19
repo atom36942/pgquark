@@ -82,7 +82,7 @@ pub async fn cell_update(connection: &Connection, body: &Value) -> Result<Vec<u8
     let info = editable(&client, body, table, Some(column)).await?;
     let (table_sql, column_sql, pk_sql) = (table.to_string(), ident(column)?, ident(&info.pk)?);
     let (pk_type, column_type) = (&info.pk_type, info.column_type.as_deref().unwrap_or_default());
-    let cancel = client.cancel_token();
+    let cancel = connection.cancel(&client);
     let transaction = client.transaction().await.map_err(query_error)?;
     let out = timed(cancel, QUERY_TIMEOUT_SEC, async {
         let current = readable(&transaction, &format!("SELECT {column_sql} AS value FROM {table_sql} WHERE {pk_sql} = ($1::text)::{pk_type} FOR UPDATE")).await.map_err(query_error)?;
@@ -156,7 +156,7 @@ pub async fn row_insert(connection: &Connection, body: &Value) -> Result<Vec<u8>
     let sql =
         if names.is_empty() { format!("INSERT INTO {} DEFAULT VALUES RETURNING *", table) } else { format!("INSERT INTO {} ({}) VALUES ({}) RETURNING *", table, names.join(", "), casts.join(", ")) };
     let parameters: Vec<&(dyn ToSql + Sync)> = arguments.iter().map(|argument| argument as &(dyn ToSql + Sync)).collect();
-    timed(client.cancel_token(), QUERY_TIMEOUT_SEC, async {
+    timed(connection.cancel(&client), QUERY_TIMEOUT_SEC, async {
         let inserted = readable(&client, &sql).await.map_err(query_error)?;
         let rows = client.query(&inserted.statement, &parameters).await.map_err(query_error)?;
         Ok(pack(&inserted, &rows))
@@ -174,7 +174,7 @@ pub async fn row_delete(connection: &Connection, body: &Value) -> Result<Vec<u8>
         return Err("the row as shown is required, to check it did not change".to_string());
     };
     let (table_sql, pk_sql, pk_type) = (table.to_string(), ident(&info.pk)?, &info.pk_type);
-    let cancel = client.cancel_token();
+    let cancel = connection.cancel(&client);
     let transaction = client.transaction().await.map_err(query_error)?;
     timed(cancel, QUERY_TIMEOUT_SEC, async {
         let current = readable(&transaction, &format!("SELECT * FROM {table_sql} WHERE {pk_sql} = ($1::text)::{pk_type} FOR UPDATE")).await.map_err(query_error)?;

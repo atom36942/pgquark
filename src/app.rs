@@ -52,9 +52,11 @@ struct Connection {
     dsn: String,
     // password hidden, shown in the page
     connection_url: String,
+    // the TLS its connections use, also for cancel requests
+    tls: postgres::Tls,
     tables: Mutex<HashMap<String, Table>>,
     // the console's query now running, by the page's id, so the page can cancel it
-    running: Mutex<Option<(String, CancelToken)>>,
+    running: Mutex<Option<(String, Cancel)>>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -80,7 +82,8 @@ impl Connection {
     async fn console(&self) -> Result<tokio::sync::OwnedMutexGuard<Client>, String> {
         let mut client = self.console.clone().lock_owned().await;
         if client.is_closed() {
-            *client = console_open(&self.dsn).await?;
+            let (config, _) = postgres::target(&self.dsn)?;
+            *client = console_open(&config, self.tls.clone()).await?;
         }
         Ok(client)
     }
@@ -90,23 +93,29 @@ pub struct Options {
     pub port: Option<u16>,
     pub url: Option<String>,
     pub is_open: bool,
+    // the address to listen on: 127.0.0.1 unless --bind says otherwise (in a container, 0.0.0.0)
+    pub bind: String,
 }
 
 pub async fn run(options: Options) {
-    let listener = listen(options.port).await.unwrap_or_else(|problem| stop(&[problem]));
+    let listener = listen(&options.bind, options.port).await.unwrap_or_else(|problem| stop(&[problem]));
     let port = listener.local_addr().map(|address| address.port()).unwrap_or_else(|error| stop(&[format!("the port cannot be read: {error}")]));
     let mut random = [0u8; TOKEN_BYTES];
     getrandom::fill(&mut random).expect("the system gives random bytes");
     let token: String = random.iter().map(|byte| format!("{byte:02x}")).collect();
     let page = Bytes::from(PAGE.replace(VERSION_MARK, env!("CARGO_PKG_VERSION")));
     let quark = Arc::new(Quark { token, page, connection: RwLock::new(None), stored: tokio::sync::Mutex::new(()) });
-    let address = format!("http://{BIND_ADDRESS}:{port}/{}/", quark.token);
+    // listening on every address (a container): the page is still opened as this machine's
+    let shown = if options.bind == "0.0.0.0" || options.bind == "::" { BIND_ADDRESS } else { options.bind.as_str() };
+    let shown = if shown.contains(':') { format!("[{shown}]") } else { shown.to_string() };
+    let address = format!("http://{shown}:{port}/{}/", quark.token);
     // the page shows at once; the database opens meanwhile (a far one takes seconds)
     let router = axum::Router::new().fallback(answer).with_state(quark.clone());
     let server = tokio::spawn(async move {
         let _ = axum::serve(listener, router).with_graceful_shutdown(stop_asked()).await;
     });
-    say(&format!("open {address} (this machine only); Ctrl+C stops it"));
+    let reach = if options.bind == BIND_ADDRESS { "this machine only" } else { "listening on all of --bind; anyone who can reach it needs this address" };
+    say(&format!("open {address} ({reach}); Ctrl+C stops it"));
     if options.is_open {
         crate::browser_open(&address);
     }
@@ -135,13 +144,13 @@ async fn stop_asked() {
 }
 
 // `--port`, else PORT, else any free one
-async fn listen(port: Option<u16>) -> Result<tokio::net::TcpListener, String> {
+async fn listen(bind: &str, port: Option<u16>) -> Result<tokio::net::TcpListener, String> {
     if let Some(port) = port {
-        return tokio::net::TcpListener::bind((BIND_ADDRESS, port)).await.map_err(|error| format!("port {port} cannot be opened: {error}"));
+        return tokio::net::TcpListener::bind((bind, port)).await.map_err(|error| format!("{bind} port {port} cannot be opened: {error}"));
     }
-    match tokio::net::TcpListener::bind((BIND_ADDRESS, PORT)).await {
+    match tokio::net::TcpListener::bind((bind, PORT)).await {
         Ok(listener) => Ok(listener),
-        Err(_) => tokio::net::TcpListener::bind((BIND_ADDRESS, 0)).await.map_err(|error| format!("no port can be opened: {error}")),
+        Err(_) => tokio::net::TcpListener::bind((bind, 0)).await.map_err(|error| format!("no port can be opened on {bind}: {error}")),
     }
 }
 
@@ -233,8 +242,8 @@ async fn action(quark: &Quark, name: &str, body: &Value) -> Result<Response, Str
     message.map(ok)
 }
 
-async fn console_open(dsn: &str) -> Result<Client, String> {
-    let (client, connection) = postgres::config(dsn)?.connect(postgres::tls()).await.map_err(query_error)?;
+async fn console_open(config: &tokio_postgres::Config, tls: postgres::Tls) -> Result<Client, String> {
+    let (client, connection) = config.connect(tls).await.map_err(query_error)?;
     tokio::spawn(connection);
     Ok(client)
 }
@@ -243,12 +252,20 @@ async fn connect(quark: &Quark, dsn: &str) -> Result<Vec<u8>, String> {
     if dsn.is_empty() {
         return Err("dsn is required".to_string());
     }
-    let pool = postgres::pool_create(dsn, POOL_SIZE_MAX)?;
+    let (config, tls) = postgres::target(dsn)?;
+    let pool = postgres::pool_create(config.clone(), tls.clone(), POOL_SIZE_MAX)?;
     // the console's session and the pool's first connections open together, so the first table opens without connecting
     let warm = async { futures_util::future::try_join_all((0..POOL_WARM).map(|_| pool.get())).await.map(drop).map_err(pool_error) };
-    let (client, ()) = tokio::try_join!(console_open(dsn), warm)?;
-    let connection =
-        Connection { pool, console: Arc::new(tokio::sync::Mutex::new(client)), dsn: dsn.to_string(), connection_url: dsn_safe(dsn), tables: Mutex::new(HashMap::new()), running: Mutex::new(None) };
+    let (client, ()) = tokio::try_join!(console_open(&config, tls.clone()), warm).map_err(|error| tls_hint(&error))?;
+    let connection = Connection {
+        pool,
+        console: Arc::new(tokio::sync::Mutex::new(client)),
+        dsn: dsn.to_string(),
+        connection_url: dsn_safe(dsn),
+        tls,
+        tables: Mutex::new(HashMap::new()),
+        running: Mutex::new(None),
+    };
     // reading the table list proves the URL works
     let message = schema(&connection).await?;
     *quark.connection.write().await = Some(Arc::new(connection));
@@ -525,24 +542,52 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 // Over the limit, cancelled on the server too.
-async fn timed<T>(cancel: CancelToken, seconds: u64, work: impl std::future::Future<Output = Result<T, String>>) -> Result<T, String> {
+// A query's cancel request goes over the same TLS as its connection.
+#[derive(Clone)]
+struct Cancel(CancelToken, postgres::Tls);
+
+impl Cancel {
+    async fn send(self) -> bool {
+        self.0.cancel_query(self.1).await.is_ok()
+    }
+}
+
+impl Connection {
+    fn cancel(&self, client: &Client) -> Cancel {
+        Cancel(client.cancel_token(), self.tls.clone())
+    }
+}
+
+// A certificate the mode's check refused: say what to do.
+fn tls_hint(error: &str) -> String {
+    if error.contains("not valid for name") {
+        format!("{error}. The certificate is not for this host name: connect by a name it lists, or use sslmode=verify-ca to check only who signed it")
+    } else if error.contains("invalid peer certificate") {
+        format!("{error}. The server's certificate is not trusted: give its CA with sslrootcert=/path/to/ca.pem, or use sslmode=require to encrypt without checking it")
+    } else {
+        error.to_string()
+    }
+}
+
+async fn timed<T>(cancel: Cancel, seconds: u64, work: impl std::future::Future<Output = Result<T, String>>) -> Result<T, String> {
     match tokio::time::timeout(Duration::from_secs(seconds), work).await {
         Ok(result) => result,
         Err(_) => {
-            let _ = cancel.cancel_query(postgres::tls()).await;
+            let _ = cancel.send().await;
             Err(format!("the query was stopped after {seconds} seconds"))
         }
     }
 }
 
-// Rebuilt from what tokio-postgres reads (user, hosts, ports, database, options, application name, sslmode), so a password never shows however it
+// Rebuilt from what is read (user, hosts, ports, database, options, application name, sslmode, sslrootcert), so a password never shows however it
 // was written (a `/` in it, a percent-encoded `password` key): `user:***@` when there is one. Not a URL (key=value form): not shown.
 fn dsn_safe(dsn: &str) -> String {
     let unavailable = || "connection URL unavailable".to_string();
     if !dsn.contains("://") {
         return unavailable();
     }
-    let Ok(config) = dsn.parse::<tokio_postgres::Config>() else { return unavailable() };
+    let Ok((rest, settings)) = crate::tls::split(dsn) else { return unavailable() };
+    let Ok(config) = rest.parse::<tokio_postgres::Config>() else { return unavailable() };
     let user = config.get_user().map_or(String::new(), |user| format!("{}{}@", encoded(user), if config.get_password().is_some() { ":***" } else { "" }));
     let ports = config.get_ports();
     let mut parameters: Vec<String> = Vec::new();
@@ -555,12 +600,8 @@ fn dsn_safe(dsn: &str) -> String {
             tokio_postgres::config::Host::Unix(path) => parameters.push(format!("host={}", encoded(&path.to_string_lossy()))),
         }
     }
-    let ssl_mode = match config.get_ssl_mode() {
-        tokio_postgres::config::SslMode::Disable => Some("disable"),
-        tokio_postgres::config::SslMode::Require => Some("require"),
-        _ => None,
-    };
-    let named = [("sslmode", ssl_mode), ("options", config.get_options()), ("application_name", config.get_application_name())];
+    let named =
+        [("sslmode", settings.mode.map(crate::tls::Mode::name)), ("sslrootcert", settings.root.as_deref()), ("options", config.get_options()), ("application_name", config.get_application_name())];
     parameters.extend(named.iter().filter_map(|(key, value)| value.map(|value| format!("{key}={}", encoded(value)))));
     let database = config.get_dbname().map_or(String::new(), |database| format!("/{}", encoded(database)));
     let parameters = if parameters.is_empty() { String::new() } else { format!("?{}", parameters.join("&")) };
@@ -571,7 +612,19 @@ fn dsn_safe(dsn: &str) -> String {
 fn query_error(error: tokio_postgres::Error) -> String {
     match error.as_db_error() {
         Some(database_error) => database_error.message().to_string(),
-        None => error.to_string(),
+        None => {
+            // the driver's own words, then the cause under them (a refused certificate, a closed socket)
+            let mut text = error.to_string();
+            let mut source = std::error::Error::source(&error);
+            while let Some(cause) = source {
+                let cause_text = cause.to_string();
+                if !text.contains(&cause_text) {
+                    text = format!("{text}: {cause_text}");
+                }
+                source = cause.source();
+            }
+            text
+        }
     }
 }
 
@@ -599,6 +652,7 @@ mod tests {
         assert_eq!(dsn_safe("postgres://host/db"), "postgresql://host:5432/db");
         // as a parameter too, percent-encoded or not, as tokio-postgres reads it (a URL it cannot read never connected)
         assert_eq!(dsn_safe("postgres://u@host/db?password=secret&sslmode=require"), "postgresql://u:***@host:5432/db?sslmode=require");
+        assert_eq!(dsn_safe("postgres://u@host/db?sslmode=verify-full&sslrootcert=%2Fca.pem"), "postgresql://u@host:5432/db?sslmode=verify-full&sslrootcert=%2Fca.pem");
         assert_eq!(dsn_safe("postgresql://u@host/db?p%61ssword=secret"), "postgresql://u:***@host:5432/db");
         // a `/` or `@` in the password never shows a part of it
         for dsn in ["postgres://user:se/cret@host/db", "postgres://user:p@ss@host/db", "postgres://user:se%2Fcret@host/db"] {

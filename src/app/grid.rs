@@ -341,7 +341,7 @@ async fn page_read(connection: &Connection, client: &deadpool_postgres::Object, 
         }
         Ok::<_, Failed>(found.expect("at least one part is read"))
     };
-    timed(client.cancel_token(), QUERY_TIMEOUT_SEC, async {
+    timed(connection.cancel(client), QUERY_TIMEOUT_SEC, async {
         match read(select_sql.clone()).await {
             Ok((readable, rows)) => Ok((readable, rows, cuttable.clone())),
             Err(Failed::Postgres(error)) if select_sql != "*" && error.code().map(|code| code.code()) == Some(UNDEFINED_COLUMN) => {
@@ -475,7 +475,7 @@ pub async fn count(connection: &Connection, body: &Value) -> Result<Vec<u8>, Str
     let sql = format!("SELECT count(*) FROM {}{}", table, filter.map(|filter| format!(" WHERE {filter}")).unwrap_or_default());
     let parameters: Vec<&(dyn ToSql + Sync)> = arguments.iter().map(|argument| argument as &(dyn ToSql + Sync)).collect();
     let started = Instant::now();
-    let count: i64 = timed(client.cancel_token(), QUERY_TIMEOUT_SEC, async { query_kept(&client, &sql, &parameters).await.map(|rows| rows[0].get(0)).map_err(query_error) }).await?;
+    let count: i64 = timed(connection.cancel(&client), QUERY_TIMEOUT_SEC, async { query_kept(&client, &sql, &parameters).await.map(|rows| rows[0].get(0)).map_err(query_error) }).await?;
     let ms = (started.elapsed().as_secs_f64() * 10_000.0).round() / 10.0;
     Ok(json!({"count": count, "ms": ms}).to_string().into_bytes())
 }

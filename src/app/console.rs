@@ -187,8 +187,8 @@ pub async fn query(connection: &Connection, body: &Value) -> Result<Vec<u8>, Str
     let (sql, is_read_only, is_explain, query_id) = (text(body, "sql"), flag(body, "is_read_only"), flag(body, "is_explain"), text(body, "query_id"));
     write_check(sql, flag(body, "is_confirmed"), is_read_only)?;
     let client = connection.console().await?;
-    *lock(&connection.running) = Some((query_id.to_string(), client.cancel_token()));
-    let out = read_only_wrapped(&client, is_read_only, timed(client.cancel_token(), QUERY_TIMEOUT_SEC, run(&client, sql, is_explain, is_read_only))).await;
+    *lock(&connection.running) = Some((query_id.to_string(), connection.cancel(&client)));
+    let out = read_only_wrapped(&client, is_read_only, timed(connection.cancel(&client), QUERY_TIMEOUT_SEC, run(&client, sql, is_explain, is_read_only))).await;
     *lock(&connection.running) = None;
     out
 }
@@ -353,7 +353,7 @@ pub async fn cancel(connection: &Connection, body: &Value) -> Result<Vec<u8>, St
     let query_id = text(body, "query_id");
     let token = lock(&connection.running).as_ref().filter(|(running, _)| !query_id.is_empty() && running == query_id).map(|(_, token)| token.clone());
     let is_canceled = match token {
-        Some(token) => token.cancel_query(crate::postgres::tls()).await.is_ok(),
+        Some(token) => token.send().await,
         None => false,
     };
     Ok(json!({"canceled": is_canceled}).to_string().into_bytes())

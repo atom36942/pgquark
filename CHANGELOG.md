@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Any Postgres server's encryption, as psql reads the URL: `sslmode` disable, allow, prefer, require, verify-ca or verify-full; `sslrootcert` for a server's own CA (a file, or `system`); `sslcert` and `sslkey` for a client certificate. As in psql, prefer (the default) and require encrypt without checking the certificate, so cloud and self-signed servers connect; verify-ca and verify-full check it. A refused certificate says what to do.
+- `--bind <address>` listens on another address than 127.0.0.1, for a container.
+- Install with one line (`install.sh`, checked against the release's checksums), Homebrew (`Formula/pgquark.rb`, updated at each release) or the container image `ghcr.io/atom36942/pgquark`.
 - One teal accent in both themes, for the main buttons, selected rows, the open table, active filters and the keyboard focus ring; red only for delete and errors.
 - The dark theme follows the system until you choose one in the More menu.
 - Darker secondary text, so labels and counts are readable; a teal row hover in place of yellow; disabled buttons show plain grey.

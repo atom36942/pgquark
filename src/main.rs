@@ -4,6 +4,7 @@ mod app;
 mod constant;
 mod encode;
 mod postgres;
+mod tls;
 
 use constant::ENV_KEYS;
 
@@ -17,10 +18,13 @@ Usage: pgquark [postgres-url] [options]
 Options:
   --port <n>     listen on this port (default 5480, else any free one)
   --no-open      do not open the browser
+  --bind <addr>  listen on this address instead of 127.0.0.1 (0.0.0.0 in a container)
   -V, --version  print the version
   -h, --help     print this help
 
 pgquark listens on 127.0.0.1 only, under a random address printed at start.
+Encryption follows the URL's sslmode as psql's does (disable, allow, prefer, require,
+verify-ca, verify-full), with sslrootcert, sslcert and sslkey for your own certificates.
 Saved connections and history: ~/.config/pgquark/pgquark.json (private to you).";
 
 #[tokio::main]
@@ -30,7 +34,7 @@ async fn main() {
 }
 
 fn options(words: Vec<String>) -> Result<app::Options, String> {
-    let mut options = app::Options { port: None, url: None, is_open: true };
+    let mut options = app::Options { port: None, url: None, is_open: true, bind: constant::BIND_ADDRESS.to_string() };
     let mut words = words.into_iter();
     while let Some(word) = words.next() {
         match word.as_str() {
@@ -43,6 +47,7 @@ fn options(words: Vec<String>) -> Result<app::Options, String> {
                 std::process::exit(0);
             }
             "--no-open" => options.is_open = false,
+            "--bind" => options.bind = words.next().ok_or("--bind needs an address, e.g. 0.0.0.0 in a container")?,
             "--port" => {
                 let value = words.next().ok_or("--port needs a number")?;
                 options.port = Some(value.parse().map_err(|_| format!("--port needs a number from 1 to 65535, got '{value}'"))?);
@@ -100,6 +105,9 @@ mod tests {
         assert_eq!(read.url.as_deref(), Some("postgresql://localhost/shop"));
         assert_eq!(read.port, Some(6000));
         assert!(!read.is_open);
+        assert_eq!(read.bind, "127.0.0.1");
+        assert_eq!(options(words("--bind 0.0.0.0")).unwrap().bind, "0.0.0.0");
+        assert!(options(words("--bind")).is_err());
         assert!(options(words("--port")).is_err());
         assert!(options(words("--port x")).is_err());
         assert!(options(words("--nope")).is_err());
