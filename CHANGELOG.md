@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- SQL is back as a sidebar tab after Matviews, with your history beside the editor; the header's SQL button is gone.
+
 ## 0.2.0 (2026-12-19)
 - Any Postgres server's encryption, as psql reads the URL: `sslmode` disable, allow, prefer, require, verify-ca or verify-full; `sslrootcert` for a server's own CA (a file, or `system`); `sslcert` and `sslkey` for a client certificate. As in psql, prefer (the default) and require encrypt without checking the certificate, so cloud and self-signed servers connect; verify-ca and verify-full check it. A refused certificate says what to do.
 - `--bind <address>` listens on another address than 127.0.0.1, for a container.
