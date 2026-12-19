@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- One teal accent in both themes, for the main buttons, selected rows, the open table, active filters and the keyboard focus ring; red only for delete and errors.
+- The dark theme follows the system until you choose one in the More menu.
+- Darker secondary text, so labels and counts are readable; a teal row hover in place of yellow; disabled buttons show plain grey.
+
 ## 0.1.0 (2026-12-18)
 First release.
 - One binary: `pgquark [postgres-url]` serves the page on 127.0.0.1 under a random per-run token and opens your browser.
