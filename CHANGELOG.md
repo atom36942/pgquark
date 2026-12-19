@@ -9,6 +9,11 @@
 - Darker secondary text, so labels and counts are readable; a teal row hover in place of yellow; disabled buttons show plain grey.
 - The row panel is closed by default, so the grid has the full width. Double-click a row, press Enter on the selected row, press ⌘I or use the new Row details button to open it; Esc, its × or ⌘I close it. pgquark remembers whether you left it open. A click or ↑/↓ selects a row either way.
 - Double-clicking a cell opens the row panel; a single value opens in its own dialog from the panel, as before.
+- ⌘K (Ctrl+K) jumps to any table, view or materialized view in any schema: type part of a name, ↑/↓, Enter.
+- SQL completions while you type: tables and views (`schema.` lists that schema's), columns of the tables in the query, by name or alias (`c.` after `FROM crm.company c`), and keywords. ↑/↓ choose, Enter or Tab take one, Esc closes, Ctrl+Space opens the list.
+- Relationships (More menu): a diagram of the schema's tables, with a line for each foreign key to the column it points at; hover a table to follow its links, click a name to open it, zoom with the buttons or ⌘ scroll. Large schemas start with only the tables that have relationships.
+- Downloads in Excel (`.xlsx`, one sheet, numbers as numbers, up to Excel's 1,048,575 rows) and JSON (one array of objects), streamed like the others.
+- README: screenshots, a comparison with pgAdmin, DBeaver and TablePlus, every way to install, how the command and `PATH` work, and the `sslmode` rules.
 
 ## 0.1.0 (2026-12-18)
 First release.

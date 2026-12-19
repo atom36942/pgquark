@@ -8,8 +8,10 @@ mod download;
 mod edit;
 mod grid;
 mod health;
+mod map;
 mod sql;
 mod stored;
+mod xlsx;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -227,6 +229,7 @@ async fn action(quark: &Quark, name: &str, body: &Value) -> Result<Response, Str
         "detail" => detail(&connection, body, text(body, "part")).await,
         "health" => health::health(&connection).await,
         "server" => health::server(&connection).await,
+        "map" => map::map(&connection).await,
         "rows" => grid::rows(&connection, body).await,
         "count" => grid::count(&connection, body).await,
         "row" => grid::row(&connection, body).await,

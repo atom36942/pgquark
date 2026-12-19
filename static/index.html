@@ -423,7 +423,37 @@ button.primary:disabled,button.danger:disabled,:root[data-theme=dark] button.pri
 /* ==== detail panes ==== */
 .detail-wrap,#dbcat-wrap{flex:1;min-height:0;overflow:auto;margin:0 8px 8px 0;background:var(--bg);border:1px solid var(--card-line);
   border-radius:6px;box-shadow:var(--card-shadow)}    /* each tab's table is a card, like the rows grid */
-.view:has(> .detail-wrap),#v-info,#v-health,#v-server{background:var(--canvas)}
+.view:has(> .detail-wrap),#v-info,#v-health,#v-server,#v-diagram{background:var(--canvas)}
+/* the relationship diagram: the schema's tables, a line from each foreign key to the key it points at */
+#dg-bar{display:flex;align-items:center;gap:14px;padding:8px 12px;border-bottom:1px solid var(--card-line);background:var(--bg);font-size:12.5px}
+#dg-title{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dg-title small{font-weight:400;color:var(--dim);margin-left:8px}
+.dg-check{display:flex;align-items:center;gap:6px;color:var(--fg);white-space:nowrap}
+.dg-zoom{display:flex;gap:4px;align-items:center}
+.dg-zoom button{height:28px;font-size:14px}
+#dg-fit{min-width:58px;font-size:12px}
+#dg-scroll{flex:1;min-height:0;overflow:auto;position:relative}
+#dg-size{position:relative}
+#dg-canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+#dg-lines{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#dg-lines path{fill:none;stroke:color-mix(in srgb,var(--dim) 55%,transparent);stroke-width:1.4}
+#dg-lines path.on{stroke:var(--sel);stroke-width:2.2}
+#dg-lines circle{fill:var(--dim)}
+#dg-lines circle.on{fill:var(--sel)}
+.dg-box{position:absolute;width:230px;background:var(--bg);border:1px solid var(--card-line);border-radius:8px;box-shadow:var(--card-shadow);overflow:hidden;font-size:11.5px}
+.dg-box.on{border-color:var(--sel);box-shadow:0 0 0 2px color-mix(in srgb,var(--sel) 25%,transparent)}
+.dg-box.dim{opacity:.35}
+.dg-head{height:30px;display:flex;align-items:center;gap:6px;padding:0 10px;background:var(--rp-head);border-bottom:1px solid var(--card-line);font-weight:700;font-size:12px;cursor:pointer}
+.dg-head span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dg-head small{font-weight:400;color:var(--dim)}
+.dg-head:hover span{color:var(--sel)}
+.dg-col{height:20px;display:flex;align-items:center;gap:8px;padding:0 10px;border-bottom:1px solid var(--row-line)}
+.dg-col:last-child{border-bottom:0}
+.dg-col .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Menlo,Monaco,Consolas,"Courier New",monospace}
+.dg-col .t{flex:none;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim);font-size:10.5px}
+.dg-col.key .n{font-weight:700;color:var(--sel)}
+.dg-col.more{color:var(--dim);font-style:italic}
+.dg-empty{padding:40px;text-align:center;color:var(--dim)}
 .detail-grid{width:auto;min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12px;
   border-right:1px solid var(--th-line)}
 .detail-grid th,.detail-grid td{padding:0 9px;text-align:left;
@@ -501,6 +531,29 @@ dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);colo
        box-shadow:0 18px 48px rgba(0,0,0,.28);width:min(480px,calc(100vw - 32px));min-width:0;max-width:none}    /* two widths only: 480px for
          messages and choices, 560px for forms and values (field, add row, filter) */
 dialog::backdrop{background:rgba(0,0,0,.45)}
+/* the SQL editor's completions, under the caret */
+#complete{position:fixed;z-index:50;min-width:220px;max-width:420px;max-height:260px;overflow:auto;padding:4px;background:var(--bg);border:1px solid var(--card-line);
+  border-radius:8px;box-shadow:0 8px 28px rgba(16,24,40,.18);font:12px/1.4 Menlo,Monaco,Consolas,"Courier New",monospace}
+#complete[hidden]{display:none}
+.cmp-item{display:flex;align-items:baseline;gap:12px;padding:4px 8px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.cmp-item.on{background:var(--side-on);color:var(--side-on-fg)}
+.cmp-item .cmp-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.cmp-item .cmp-kind{flex:none;font:11px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--dim)}
+.cmp-item.on .cmp-kind{color:inherit;opacity:.8}
+/* ⌘K: jump to any table, view or materialized view of any schema */
+#jump{width:min(560px,92vw);margin:12vh auto auto;padding:0}
+#jump input{width:100%;height:46px;padding:0 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:15px;background:var(--bg)}
+#jump input:focus{border-color:var(--line)}
+#jump-list{max-height:52vh;overflow:auto;padding:6px}
+.jump-item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;cursor:pointer}
+.jump-item.on{background:var(--side-on);color:var(--side-on-fg)}
+.jump-item .jump-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.jump-item .jump-name small{font-weight:400;color:var(--dim);margin-right:1px}
+.jump-item.on .jump-name small{color:inherit;opacity:.75}
+.jump-item .jump-kind{flex:none;font-size:11px;color:var(--dim)}
+.jump-item.on .jump-kind{color:inherit;opacity:.8}
+.jump-empty{padding:14px 10px;color:var(--dim);font-size:12.5px}
+.jump-foot{padding:7px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--dim);background:var(--side)}
 dialog .hd{padding:13px 18px;border-bottom:1px solid var(--line);background:var(--rp-head);font-weight:600;font-size:14px;
   display:flex;align-items:center;gap:10px}
 dialog .hd .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -740,7 +793,7 @@ dialog.fm .ft{box-sizing:border-box;min-height:54px;align-items:center;flex-wrap
     </div>
     <div class="search" id="tablesearch" hidden>
       <span class="search-icon" id="qicon" aria-hidden="true"></span>
-      <input id="q" type="search" placeholder="Search" aria-label="Search the list" autocomplete="off" spellcheck="false"/>
+      <input id="q" type="search" placeholder="Search   ⌘K: all schemas" aria-label="Search the list (⌘K jumps to any table of any schema)" autocomplete="off" spellcheck="false"/>
       <button id="qclr" title="Clear" aria-label="Clear the search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div id="sidecard">
@@ -772,6 +825,7 @@ dialog.fm .ft{box-sizing:border-box;min-height:54px;align-items:center;flex-wrap
         <div class="tab" data-v="info" hidden>Database info</div>
         <div class="tab" data-v="health" hidden>Database health</div>
         <div class="tab" data-v="server" hidden>Database server</div>
+        <div class="tab" data-v="diagram" hidden>Relationships</div>
       </div>
       <button id="optmore" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="optmenu">More</button>
       <button id="connbtn" hidden>Connect</button>
@@ -837,6 +891,14 @@ dialog.fm .ft{box-sizing:border-box;min-height:54px;align-items:center;flex-wrap
       </div>
       <div class="view" id="v-health"><div id="health-summary"></div></div>
       <div class="view" id="v-server"><div id="server-summary"></div></div>
+      <div class="view" id="v-diagram">
+        <div id="dg-bar">
+          <span id="dg-title"></span>
+          <label class="dg-check"><input type="checkbox" id="dg-linked"> Only tables with relationships</label>
+          <span class="dg-zoom"><button type="button" class="iconbtn" id="dg-out" title="Zoom out (⌘ scroll)" aria-label="Zoom out">−</button><button type="button" id="dg-fit" title="Fit to the window">100%</button><button type="button" class="iconbtn" id="dg-in" title="Zoom in (⌘ scroll)" aria-label="Zoom in">+</button></span>
+        </div>
+        <div id="dg-scroll"><div id="dg-size"><div id="dg-canvas"><svg id="dg-lines" aria-hidden="true"></svg></div></div></div>
+      </div>
       <div class="view" id="v-rows">
         <div id="gridcard">
           <div id="tools" class="card-head">
@@ -1009,6 +1071,7 @@ dialog.fm .ft{box-sizing:border-box;min-height:54px;align-items:center;flex-wrap
   <button type="button" role="menuitem" tabindex="-1" class="conn-only" id="dbinfo" hidden>Database info</button>
   <button type="button" role="menuitem" tabindex="-1" class="conn-only" id="health" hidden>Database health</button>
   <button type="button" role="menuitem" tabindex="-1" class="conn-only" id="server" hidden>Database server</button>
+  <button type="button" role="menuitem" tabindex="-1" class="conn-only" id="diagram" hidden>Relationships</button>
   <button type="button" role="menuitem" tabindex="-1" class="conn-only" id="reload" hidden>Refresh</button>
 </div>
 
@@ -1025,6 +1088,12 @@ dialog.fm .ft{box-sizing:border-box;min-height:54px;align-items:center;flex-wrap
   </div>
   <div class="ft"><button type="button" id="fclr" hidden>Clear all</button><button value="cancel">Cancel</button><button type="button" class="primary" id="fgo">Apply</button></div>
 </form></dialog>
+<div id="complete" role="listbox" aria-label="Completions" hidden></div>
+<dialog id="jump" aria-label="Jump to a table">
+  <input type="search" id="jump-q" placeholder="Jump to a table, view or materialized view…" aria-label="Jump to" autocomplete="off" spellcheck="false" role="combobox" aria-controls="jump-list" aria-expanded="true">
+  <div id="jump-list" role="listbox"></div>
+  <div class="jump-foot">↑↓ choose · Enter open · Esc close</div>
+</dialog>
 <dialog id="dlg"><form method="dialog">
   <div class="hd"><div class="hd-t" id="dlg-t"></div><button value="cancel" class="dlg-x" formnovalidate aria-label="Close" title="Close"><svg
     viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="bd" id="dlg-b"></div>
@@ -1073,6 +1142,7 @@ const iconButton=(name,title,cls='iconbtn')=>{ const b=el('button',cls); b.type=
 const icon = name => ({
   info:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>',
   heartbeat:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>',
+  diagram:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><rect x="14" y="3" width="7" height="6" rx="1"/><path d="M10 6h4M6.5 9v6a3 3 0 0 0 3 3H14"/></svg>',
   server:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg>',
   lock:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v2"/></svg>',
   unlock:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.5-2M12 14v2"/></svg>',
@@ -1100,7 +1170,7 @@ const sqlEscape=value=>String(value??'').replace(/[&<>]/g,ch=>({'&':'&amp;','<':
 const vp=$('vp'), inner=$('inner'), headEl=$('head'), canvas=$('canvas'), rowsEl=$('rows');
 const RP={index:-1,row:null,table:'',want:getStored('rowPanel')==='open'};    // the selected row (index -1: none); want: the panel is shown (closed by default, the choice remembered)
 const menuItem=(b,name,label)=>{ b.innerHTML=icon(name); b.append(label); };    // a More menu item: its icon, then its label
-menuItem($('dbinfo'),'info','Database info'); menuItem($('health'),'heartbeat','Database health'); menuItem($('server'),'server','Database server'); menuItem($('reload'),'refresh','Refresh');
+menuItem($('dbinfo'),'info','Database info'); menuItem($('diagram'),'diagram','Relationships'); menuItem($('health'),'heartbeat','Database health'); menuItem($('server'),'server','Database server'); menuItem($('reload'),'refresh','Refresh');
 $('rowrefresh').innerHTML=icon('refresh');
 $('rowcsv').innerHTML=icon('download');
 $('rowadd').innerHTML=icon('plus');
@@ -1237,6 +1307,62 @@ async function api(body){
     toast(next === 'dark' ? 'Dark theme enabled' : 'Light theme enabled');
   };
 })();
+
+/* ==== ⌘K: jump to any object of any schema ==== */
+// every table, view and materialized view the database has, matched by its letters in order (`ordcus` finds shop.order_customer);
+// a name that starts with or holds what is typed comes first; Enter opens it, switching schema and side tab as needed
+const JUMP_MAX=60;
+const JUMP_KINDS=['table','view','materialized_view'];
+let jumpItems=[], jumpAt=0;
+function jumpScore(text, term){
+  if(!term) return 1;
+  const at=text.indexOf(term);
+  if(at===0) return 1000-text.length;
+  if(at>0) return (text[at-1]==='.'||text[at-1]==='_' ? 800 : 600)-text.length;
+  let from=0, gaps=0;
+  for(const ch of term){ const next=text.indexOf(ch, from); if(next<0) return 0; gaps+=next-from; from=next+1; }
+  return 300-gaps-text.length;
+}
+function jumpDraw(){
+  const term=$('jump-q').value.trim().toLowerCase(), list=$('jump-list');
+  const all=[];
+  for(const [schema, kinds] of Object.entries(S.tree||{})) for(const kind of JUMP_KINDS) for(const o of (kinds[kind]||[])) all.push({schema, kind, name:o.name});
+  jumpItems=all.map(item=>({...item, score:jumpScore(`${item.schema}.${item.name}`.toLowerCase(), term)})).filter(item=>item.score>0)
+    .sort((a,b)=>b.score-a.score || (a.schema===S.schema?-1:b.schema===S.schema?1:0) || a.name.localeCompare(b.name)).slice(0, JUMP_MAX);
+  jumpAt=Math.min(jumpAt, Math.max(0, jumpItems.length-1));
+  list.textContent='';
+  if(!jumpItems.length){ list.appendChild(el('div','jump-empty', all.length ? 'Nothing matches' : 'This database has no tables or views')); return; }
+  jumpItems.forEach((item, index)=>{
+    const row=el('div','jump-item'+(index===jumpAt?' on':'')); row.setAttribute('role','option'); row.setAttribute('aria-selected', String(index===jumpAt));
+    const name=el('span','jump-name'); name.append(el('small',null,item.schema+'.'), item.name); name.title=`${item.schema}.${item.name}`;
+    row.append(name, el('span','jump-kind', getKindMeta(item.kind).singular));
+    row.onmousemove=()=>{ if(jumpAt!==index){ jumpAt=index; jumpDraw(); } };
+    row.onclick=()=>jumpOpen(item);
+    list.appendChild(row);
+  });
+  list.children[jumpAt]?.scrollIntoView({block:'nearest'});
+}
+function jumpShow(){
+  if(!S.connected||document.querySelector('dialog[open]')) return;
+  $('jump-q').value=''; jumpAt=0; jumpDraw(); $('jump').showModal(); $('jump-q').focus();
+}
+async function jumpOpen(item){
+  $('jump').close();
+  if(S.schema!==item.schema){ S.schema=item.schema; setStored('schema', S.schema); $('schemapick').value=S.schema; S.dbInfo=null; S.dbCatalog={}; S.dbCatalogKind=''; }
+  if((S.sideTab||'table')!==item.kind) setSideTab(item.kind, false);
+  $('q').value=''; drawTree();
+  await openObject(item.name, item.kind, 'rows');
+  document.querySelector('.obj.on')?.scrollIntoView({block:'nearest'});
+}
+$('jump-q').oninput=()=>{ jumpAt=0; jumpDraw(); };
+$('jump-q').onkeydown=e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(jumpItems.length){ jumpAt=(jumpAt+(e.key==='ArrowDown'?1:-1)+jumpItems.length)%jumpItems.length; jumpDraw(); } }
+  else if(e.key==='Enter'){ e.preventDefault(); if(jumpItems[jumpAt]) jumpOpen(jumpItems[jumpAt]); }
+};
+$('jump').addEventListener('click', e=>{ if(e.target===$('jump')) $('jump').close(); });    // a click on the backdrop closes it
+addEventListener('keydown', e=>{
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){ e.preventDefault(); if($('jump').open) $('jump').close(); else jumpShow(); }
+});
 
 /* ==== query safety ==== */
 function drawReadOnly(){
@@ -1907,7 +2033,7 @@ async function openObject(table, kind, initialTab = 'rows', first = null){    /*
   S.rows=[]; lastFirst=-1;
   $('ftxt').textContent=''; $('gh-table').textContent=table; $('gh-table').title=table;
   mountGrid($('gridcard'));
-  for(const t of document.querySelectorAll('.tab')) t.hidden = ['info','health','server'].includes(t.dataset.v);
+  for(const t of document.querySelectorAll('.tab')) t.hidden = ['info','health','server','diagram'].includes(t.dataset.v);
   $('morewrap').hidden=false;
 
   const seq=++rowsSeq;
@@ -3012,7 +3138,9 @@ const STREAM_FORMATS=[
   {id:'csv',ext:'csv',name:'CSV'},
   {id:'copy',ext:'sql',name:'SQL dump (COPY)'},
   {id:'insert',ext:'sql',name:'SQL INSERTs'},
-  {id:'jsonl',ext:'jsonl',name:'JSON Lines'}];
+  {id:'json',ext:'json',name:'JSON'},
+  {id:'jsonl',ext:'jsonl',name:'JSON Lines'},
+  {id:'xlsx',ext:'xlsx',name:'Excel (.xlsx)'}];
 // the table a SQL file loads into: the query's first FROM (or TABLE) name, without quotes, else query_result
 function sqlTableGuess(sql){
   const m=/\b(?:from|table)\s+((?:"[^"]+"|[\w$]+)(?:\s*\.\s*(?:"[^"]+"|[\w$]+))?)/i.exec(sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g,' '));
@@ -3043,7 +3171,7 @@ function openStreamDialog(){
   const pick=()=>STREAM_FORMATS.find(f=>f.id===body.querySelector('input[name="dlfmt"]:checked').value);
   const ext=()=>pick().ext+(gzip.checked?'.gz':'');
   const strip=v=>v.replace(/\.(csv|sql|jsonl)(\.gz)?$/i,'');
-  const sync=()=>{ const f=pick(); sqlBox.hidden=f.id!=='copy'&&f.id!=='insert'; name.value=`${strip(name.value.trim())||base}.${ext()}`; };    // the name follows the format and gzip
+  const sync=()=>{ const f=pick(); sqlBox.hidden=f.id!=='copy'&&f.id!=='insert'; gzBox.hidden=f.id==='xlsx'; if(f.id==='xlsx') gzip.checked=false; name.value=`${strip(name.value.trim())||base}.${ext()}`; };    // the name follows the format and gzip
   name.value=`${base}.csv`; sync();
   body.onchange=e=>{ if(e.target!==name&&e.target!==table) sync(); };
   $('dlg-f').innerHTML='<button value="cancel">Cancel</button><button class="primary" type="button" id="dlgo">Download</button>';
@@ -3248,8 +3376,117 @@ $('sql').addEventListener('input', ()=>{
   setStored('sql', $('sql').value);
 });
 $('sql').addEventListener('scroll',()=>{
-  $('sqlhl').scrollTop=$('sql').scrollTop; $('sqlhl').scrollLeft=$('sql').scrollLeft;
+  $('sqlhl').scrollTop=$('sql').scrollTop; $('sqlhl').scrollLeft=$('sql').scrollLeft; completeClose();
 },{passive:true});
+
+/* ==== SQL completions: tables, views, columns, keywords ==== */
+// The database's map (every column, every foreign key) is read once per connection, when first needed.
+async function mapLoad(){
+  if(S.map&&S.mapSeq===S.connSeq) return S.map;
+  if(S.mapLoading&&S.mapSeq===S.connSeq) return S.mapLoading;
+  const seq=S.connSeq; S.mapSeq=seq;
+  S.mapLoading=api({action:'map'}).then(m=>{
+    if(seq!==S.connSeq) return null;
+    const tables=new Map();    // "schema.table" → [{name,type}]
+    for(const [schema, table, name, type] of m.columns){ const key=`${schema}.${table}`; if(!tables.has(key)) tables.set(key, []); tables.get(key).push({name, type}); }
+    S.map={tables, links:m.links, isCut:m.is_cut}; return S.map;
+  }).catch(()=>{ S.mapLoading=null; return null; });
+  return S.mapLoading;
+}
+const COMPLETE_MAX=80;
+const COMPLETE_WORDS=['SELECT','FROM','WHERE','JOIN','LEFT JOIN','INNER JOIN','GROUP BY','ORDER BY','HAVING','LIMIT','OFFSET','INSERT INTO','VALUES','UPDATE','SET','DELETE FROM',
+  'RETURNING','WITH','AS','AND','OR','NOT','NULL','IS NULL','IS NOT NULL','IN','EXISTS','BETWEEN','LIKE','ILIKE','DISTINCT','COUNT(*)','CASE','WHEN','THEN','ELSE','END',
+  'ON','USING','UNION ALL','EXPLAIN','ANALYZE','CREATE TABLE','ALTER TABLE','DROP TABLE','CREATE INDEX','BEGIN','COMMIT','ROLLBACK','ASC','DESC','NULLS LAST','TRUE','FALSE','now()'];
+const identQuoted=name=>/^[a-z_][a-z0-9_$]*$/.test(name)&&!SQL_KEYWORDS.has(name.toUpperCase()) ? name : '"'+name.replace(/"/g,'""')+'"';
+const identPlain=text=>text.startsWith('"') ? text.slice(1,-1).replace(/""/g,'"') : text.toLowerCase();
+let completeItems=[], completeAt=0, completeFrom=0;
+// the tables the statement names after FROM, JOIN, UPDATE or INTO, with their aliases: alias (or name) → "schema.table"
+function completeTablesInSql(sql){
+  const found=new Map(), ident='("(?:[^"]|"")+"|[A-Za-z_][\\w$]*)';
+  const re=new RegExp(`\\b(?:from|join|update|into)\\s+${ident}(?:\\s*\\.\\s*${ident})?(?:\\s+(?:as\\s+)?(?!(?:where|on|using|join|left|right|inner|full|cross|group|order|limit|set|values|natural|lateral)\\b)${ident})?`,'gi');
+  for(const m of sql.matchAll(re)){
+    const schema=m[2] ? identPlain(m[1]) : null, table=identPlain(m[2]||m[1]);
+    const key=schema ? `${schema}.${table}` : (S.map?.tables.has(`${S.schema}.${table}`) ? `${S.schema}.${table}` : [...(S.map?.tables.keys()||[])].find(k=>k.endsWith('.'+table)));
+    if(!key) continue;
+    found.set(table, key); if(m[3]) found.set(identPlain(m[3]), key);
+  }
+  return found;
+}
+function completeCandidates(sql, caret){
+  const before=sql.slice(0, caret);
+  if(/--[^\n]*$/.test(before) || ((before.match(/'/g)||[]).length%2)) return null;    // inside a comment or a string
+  const m=before.match(/(?:("(?:[^"]|"")+"|[A-Za-z_][\w$]*)\.)?([A-Za-z_][\w$]*)?$/);
+  const qualifier=m[1] ? identPlain(m[1]) : null, word=(m[2]||'').toLowerCase();
+  if(!qualifier && word.length<1) return null;
+  completeFrom=caret-(m[2]||'').length;
+  const map=S.map, items=[], add=(text, kind, detail='')=>items.push({text, kind, detail});
+  if(qualifier){
+    if(S.tree?.[qualifier]) for(const kind of ['table','view','materialized_view']) for(const o of (S.tree[qualifier][kind]||[])) add(identQuoted(o.name), getKindMeta(kind).singular);
+    const key=completeTablesInSql(sql).get(qualifier) || (map?.tables.has(`${S.schema}.${qualifier}`) ? `${S.schema}.${qualifier}` : null);
+    for(const column of (key&&map?.tables.get(key))||[]) add(identQuoted(column.name), column.type);
+  }else{
+    const mentioned=completeTablesInSql(sql);
+    const seen=new Set();
+    for(const key of new Set(mentioned.values())) for(const column of (map?.tables.get(key)||[])) if(!seen.has(column.name)){ seen.add(column.name); add(identQuoted(column.name), column.type); }
+    for(const [schema, kinds] of Object.entries(S.tree||{})) for(const kind of ['table','view','materialized_view']) for(const o of (kinds[kind]||[]))
+      add(schema===S.schema ? identQuoted(o.name) : `${identQuoted(schema)}.${identQuoted(o.name)}`, getKindMeta(kind).singular);
+    for(const schema of Object.keys(S.tree||{})) add(identQuoted(schema), 'schema');
+    for(const keyword of COMPLETE_WORDS) add(keyword, 'keyword');
+  }
+  const scored=items.map(item=>{ const text=item.text.toLowerCase().replace(/"/g,''); const last=text.slice(text.lastIndexOf('.')+1);
+      const score=!word ? 1 : last.startsWith(word) ? 3 : text.startsWith(word) ? 2 : last.includes(word) ? 1 : 0; return {...item, score}; })
+    .filter(item=>item.score>0 && item.text.toLowerCase()!==word);
+  const rank=item=>item.kind==='keyword'?2:(item.kind==='schema'||/view|table/.test(item.kind))?1:0;
+  scored.sort((a,b)=>b.score-a.score || rank(a)-rank(b) || a.text.length-b.text.length || a.text.localeCompare(b.text));
+  return scored.slice(0, COMPLETE_MAX);
+}
+// where the caret is drawn: the editor's box, its padding, the monospace grid and the scroll
+function caretPoint(editor){
+  const style=getComputedStyle(editor), before=editor.value.slice(0, editor.selectionStart).split('\n');
+  const ctx=caretPoint.ctx||(caretPoint.ctx=document.createElement('canvas').getContext('2d')); ctx.font=`${style.fontSize} ${style.fontFamily}`;
+  const line=before.length-1, column=before[line].replace(/\t/g,'  ');
+  const box=editor.getBoundingClientRect(), lineH=parseFloat(style.lineHeight);
+  return {x:box.left+parseFloat(style.paddingLeft)+ctx.measureText(column).width-editor.scrollLeft, y:box.top+parseFloat(style.paddingTop)+(line+1)*lineH-editor.scrollTop+2};
+}
+function completeDraw(){
+  const box=$('complete'); box.textContent='';
+  completeItems.forEach((item, index)=>{
+    const row=el('div','cmp-item'+(index===completeAt?' on':'')); row.setAttribute('role','option');
+    row.append(el('span','cmp-text',item.text), el('span','cmp-kind',item.kind));
+    row.onmousedown=e=>{ e.preventDefault(); completeAt=index; completeAccept(); };
+    box.appendChild(row);
+  });
+  box.children[completeAt]?.scrollIntoView({block:'nearest'});
+}
+async function completeOpen(){
+  const editor=$('sql');
+  if(editor.selectionStart!==editor.selectionEnd){ completeClose(); return; }
+  if(!S.map||S.mapSeq!==S.connSeq){ await mapLoad(); if(document.activeElement!==editor) return; }
+  const items=completeCandidates(editor.value, editor.selectionStart);
+  if(!items||!items.length){ completeClose(); return; }
+  completeItems=items; completeAt=0;
+  const box=$('complete'), at=caretPoint(editor); box.hidden=false; completeDraw();
+  box.style.left=Math.max(4, Math.min(at.x-12, innerWidth-box.offsetWidth-8))+'px';
+  box.style.top=(at.y+box.offsetHeight>innerHeight-8 ? at.y-box.offsetHeight-parseFloat(getComputedStyle(editor).lineHeight)-6 : at.y)+'px';
+}
+function completeClose(){ $('complete').hidden=true; completeItems=[]; }
+function completeAccept(){
+  const item=completeItems[completeAt], editor=$('sql'); if(!item) return;
+  editor.setRangeText(item.text, completeFrom, editor.selectionStart, 'end');
+  completeClose(); editor.dispatchEvent(new Event('input',{bubbles:true})); editor.focus();
+}
+$('sql').addEventListener('keydown', e=>{
+  if($('complete').hidden){
+    if(e.ctrlKey&&e.key===' '){ e.preventDefault(); completeOpen(); }    // Ctrl+Space: show them now
+    return;
+  }
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); e.stopImmediatePropagation(); completeAt=(completeAt+(e.key==='ArrowDown'?1:-1)+completeItems.length)%completeItems.length; completeDraw(); }
+  else if((e.key==='Enter'&&!e.metaKey&&!e.ctrlKey)||e.key==='Tab'){ e.preventDefault(); e.stopImmediatePropagation(); completeAccept(); }
+  else if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); completeClose(); }
+},{capture:true});
+$('sql').addEventListener('input', e=>{ if(e.isComposing) return; const typed=e.inputType==='insertText'||e.inputType==='deleteContentBackward'; if(typed) completeOpen(); else completeClose(); });
+$('sql').addEventListener('blur', ()=>setTimeout(()=>{ if(document.activeElement!==$('sql')) completeClose(); }, 0));
+$('sql').addEventListener('click', completeClose);
 
 /* query editor resizer */
 // drag the line under the SQL editor to resize it (remembered; double-click or Home resets, arrow keys step)
@@ -3687,6 +3924,106 @@ async function openServer(){
   finally{ box.style.opacity=''; $('server').disabled=false; }
 }
 $('server').onclick = openServer;
+
+/* ==== relationships: the schema's tables and their foreign keys, drawn ==== */
+// Tables are placed in columns by what they point at: a table no other one needs on the left, the ones pointing at it to its right.
+// A table of another schema that a link reaches is drawn too, marked with its schema. Click a name to open the table.
+const DG={W:230, HEAD:30, ROW:20, COLS_MAX:14, GAP_X:96, GAP_Y:26, zoom:1};
+async function openDiagram(){
+  for(const x of document.querySelectorAll('.obj.on')) x.classList.remove('on');
+  S.table=''; S.kind=''; rowPanelClose();
+  for(const t of document.querySelectorAll('.tab')) t.hidden = t.dataset.v!=='diagram';
+  $('morewrap').hidden=true; $('moremenu').hidden=true;
+  show('diagram');
+  $('dg-title').textContent='Loading relationships…';
+  const map=await mapLoad();
+  if(!map){ $('dg-title').textContent='Relationships cannot be read'; return; }
+  drawDiagram(map);
+}
+function drawDiagram(map){
+  const schema=S.schema, canvas=$('dg-canvas'), lines=$('dg-lines');
+  for(const box of canvas.querySelectorAll('.dg-box,.dg-empty')) box.remove();
+  lines.textContent='';
+  const own=((S.tree[schema]||{}).table||[]).map(o=>`${schema}.${o.name}`);
+  const links=map.links.filter(l=>l.schema===schema||l.to_schema===schema).map(l=>({...l, from:`${l.schema}.${l.table}`, to:`${l.to_schema}.${l.to_table}`}));
+  const linked=new Set(links.flatMap(l=>[l.from,l.to]));
+  if($('dg-linked').dataset.auto!=='set'){ $('dg-linked').checked=own.length>40; $('dg-linked').dataset.auto='set'; }
+  const keys=[...new Set([...own.filter(k=>!$('dg-linked').checked||linked.has(k)), ...linked])];
+  $('dg-title').innerHTML=''; $('dg-title').append(`Relationships in ${schema}`, el('small',null,`${keys.length} tables · ${links.length} foreign keys`));
+  if(!keys.length){ canvas.appendChild(el('div','dg-empty', own.length ? 'No table here has a foreign key' : 'This schema has no tables')); $('dg-size').style.width=$('dg-size').style.height=''; return; }
+  // level: 0 for a table pointing at nothing drawn, else one more than the highest it points at (a cycle stops where it started)
+  const out=new Map(keys.map(k=>[k,new Set()]));
+  for(const l of links) if(l.from!==l.to&&out.has(l.from)&&out.has(l.to)) out.get(l.from).add(l.to);
+  const level=new Map();
+  const levelOf=(k, path=new Set())=>{ if(level.has(k)) return level.get(k); if(path.has(k)) return 0; path.add(k);
+    let v=0; for(const to of out.get(k)) v=Math.max(v, levelOf(to, path)+1); path.delete(k); level.set(k,v); return v; };
+  for(const k of keys) levelOf(k);
+  // unlinked tables wrap into columns of their own on the right
+  const columns=[];
+  const alone=keys.filter(k=>!linked.has(k)).sort();
+  for(const k of keys.filter(k=>linked.has(k))){ const v=level.get(k); (columns[v]=columns[v]||[]).push(k); }
+  const height=k=>DG.HEAD+Math.min((map.tables.get(k)||[]).length, DG.COLS_MAX+1)*DG.ROW+2;
+  const tallest=Math.max(1200, ...columns.map(c=>(c||[]).reduce((s,k)=>s+height(k)+DG.GAP_Y,0)));
+  for(let i=0;i<alone.length;){ const column=[]; let h=0; while(i<alone.length&&(h+height(alone[i])<=tallest||!column.length)){ h+=height(alone[i])+DG.GAP_Y; column.push(alone[i++]); } columns.push(column); }
+  // within a column, near what they link to (one pass of averages), else by name
+  const place=new Map();
+  columns.forEach((column, x)=>{
+    if(!column) return;
+    if(x>0) column.sort((a,b)=>{ const avg=k=>{ const ys=[...out.get(k)].map(t=>place.get(t)?.y).filter(y=>y!==undefined); return ys.length?ys.reduce((s,y)=>s+y,0)/ys.length:1e9; }; return avg(a)-avg(b)||a.localeCompare(b); });
+    else column.sort();
+    let y=0; for(const k of column){ place.set(k,{x:x*(DG.W+DG.GAP_X), y}); y+=height(k)+DG.GAP_Y; }
+  });
+  const fkCols=new Map(); for(const l of links){ for(const c of l.columns) fkCols.set(`${l.from}.${c}`, true); for(const c of l.to_columns) fkCols.set(`${l.to}.${c}`, true); }
+  const rowY=new Map(), boxes=new Map();
+  for(const k of keys){
+    const at=place.get(k), [sch, ...rest]=k.split('.'), name=rest.join('.'), cols=map.tables.get(k)||[];
+    const box=el('div','dg-box'); box.style.left=at.x+'px'; box.style.top=at.y+'px'; box.dataset.key=k;
+    const head=el('div','dg-head'); const title=el('span',null,name); title.title=k; head.appendChild(title);
+    if(sch!==schema) head.appendChild(el('small',null,sch));
+    head.onclick=()=>jumpOpen({schema:sch, kind:'table', name});
+    box.appendChild(head);
+    const shown=cols.length>DG.COLS_MAX+1 ? cols.filter(c=>fkCols.has(`${k}.${c.name}`)).concat(cols.filter(c=>!fkCols.has(`${k}.${c.name}`))).slice(0,DG.COLS_MAX) : cols;
+    shown.forEach((c,i)=>{ const row=el('div','dg-col'+(fkCols.has(`${k}.${c.name}`)?' key':'')); row.append(el('span','n',c.name), el('span','t',c.type)); row.title=`${c.name} ${c.type}`; box.appendChild(row);
+      rowY.set(`${k}.${c.name}`, at.y+DG.HEAD+i*DG.ROW+DG.ROW/2); });
+    if(shown.length<cols.length) box.appendChild(el('div','dg-col more',`+${cols.length-shown.length} more columns`));
+    box.onmouseenter=()=>diagramFocus(k, true); box.onmouseleave=()=>diagramFocus(k, false);
+    canvas.appendChild(box); boxes.set(k, box);
+  }
+  const svg='http://www.w3.org/2000/svg';
+  for(const l of links){
+    const a=place.get(l.from), b=place.get(l.to); if(!a||!b) continue;
+    const ya=rowY.get(`${l.from}.${l.columns[0]}`) ?? a.y+DG.HEAD/2, yb=rowY.get(`${l.to}.${l.to_columns[0]}`) ?? b.y+DG.HEAD/2;
+    let d;
+    if(l.from===l.to){ const x=a.x+DG.W; d=`M${x} ${ya} C${x+40} ${ya} ${x+40} ${yb} ${x} ${yb}`; }
+    else{ const fromLeft=a.x>b.x, x1=fromLeft?a.x:a.x+DG.W, x2=fromLeft?b.x+DG.W:b.x, bend=Math.max(40,Math.abs(x2-x1)/2)*(fromLeft?-1:1);
+      d=`M${x1} ${ya} C${x1+bend} ${ya} ${x2-bend} ${yb} ${x2} ${yb}`; }
+    const path=document.createElementNS(svg,'path'); path.setAttribute('d',d); path.dataset.from=l.from; path.dataset.to=l.to;
+    const title=document.createElementNS(svg,'title'); title.textContent=`${l.from} (${l.columns.join(', ')}) → ${l.to} (${l.to_columns.join(', ')})`; path.appendChild(title);
+    lines.appendChild(path);
+    const end=d.split(' ').slice(-2).map(Number), dot=document.createElementNS(svg,'circle'); dot.setAttribute('cx',end[0]); dot.setAttribute('cy',end[1]); dot.setAttribute('r','3'); dot.dataset.from=l.from; dot.dataset.to=l.to; lines.appendChild(dot);
+  }
+  const w=Math.max(...[...place.values()].map(p=>p.x))+DG.W+40, h=Math.max(...keys.map(k=>place.get(k).y+height(k)))+40;
+  canvas.style.width=w+'px'; canvas.style.height=h+'px'; lines.setAttribute('width',w); lines.setAttribute('height',h);
+  DG.w=w; DG.h=h; diagramZoom(DG.zoom);
+}
+function diagramFocus(key, on){
+  const near=new Set([key]);
+  for(const p of $('dg-lines').querySelectorAll('path,circle')){ const hit=on&&(p.dataset.from===key||p.dataset.to===key); p.classList.toggle('on',hit); if(hit){ near.add(p.dataset.from); near.add(p.dataset.to); } }
+  for(const box of $('dg-canvas').querySelectorAll('.dg-box')){ box.classList.toggle('on', on&&box.dataset.key===key); box.classList.toggle('dim', on&&!near.has(box.dataset.key)); }
+}
+function diagramZoom(z){
+  DG.zoom=Math.min(2, Math.max(.2, Math.round(z*100)/100));
+  $('dg-canvas').style.transform=`scale(${DG.zoom})`;
+  $('dg-size').style.width=(DG.w||0)*DG.zoom+'px'; $('dg-size').style.height=(DG.h||0)*DG.zoom+'px';
+  $('dg-fit').textContent=Math.round(DG.zoom*100)+'%';
+}
+$('diagram').onclick=openDiagram;
+$('dg-in').onclick=()=>diagramZoom(DG.zoom*1.2);
+$('dg-out').onclick=()=>diagramZoom(DG.zoom/1.2);
+$('dg-fit').onclick=()=>{ const box=$('dg-scroll'); diagramZoom(DG.zoom===1 ? Math.min(1, (box.clientWidth-20)/(DG.w||1), (box.clientHeight-20)/(DG.h||1)) : 1); };
+$('dg-fit').title='Fit to the window, or back to 100%';
+$('dg-linked').onchange=()=>{ $('dg-linked').dataset.auto='set'; if(S.map) drawDiagram(S.map); };
+$('dg-scroll').addEventListener('wheel', e=>{ if(!e.metaKey&&!e.ctrlKey) return; e.preventDefault(); diagramZoom(DG.zoom*(e.deltaY<0?1.1:1/1.1)); }, {passive:false});
 
 /* ==== homepage listeners ==== */
 $('home-connect-btn').onclick = () => connectFromHome($('home-dsn')?.value, false);

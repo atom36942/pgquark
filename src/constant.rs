@@ -37,6 +37,7 @@ pub const PAGE_ROWS: i64 = 1000;
 pub const PAGE_ROWS_MAX: i64 = 5000;
 pub const FILTER_MAX: usize = 10;
 pub const FILTER_OPERATOR: [&str; 10] = ["=", "<>", ">", "<", ">=", "<=", "LIKE", "ILIKE", "IS NULL", "IS NOT NULL"];
+pub const MAP_COLUMNS_MAX: usize = 50000; // the map's columns: past this the editor completes the first ones only
 pub const CUT_BYTES: usize = 16384; // a larger cell comes as a preview
 pub const CUT_PREVIEW_CHARS: usize = 1000;
 pub const RESULT_ROWS_MAX: usize = 10000; // shown by the console; a download sends all

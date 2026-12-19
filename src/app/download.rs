@@ -1,4 +1,4 @@
-// pgquark downloads, streamed, never held in memory: CSV, SQL dump (COPY or INSERT), or JSON Lines. One statement, on the console's session
+// pgquark downloads, streamed, never held in memory: CSV, SQL dump (COPY or INSERT), JSON, JSON Lines or Excel. One statement, on the console's session
 // (what it set applies, as to what the console shows); read-only mode inside BEGIN READ ONLY ... ROLLBACK as the console.
 
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -12,12 +12,19 @@ use tokio::sync::mpsc;
 use tokio_postgres::SimpleQueryMessage;
 
 use super::console::{NO_PARAMETERS, is_wrap_error, read_only_wrapped, select_body, statements, wrap_undone, write_check};
-use super::{Connection, flag, flag_or, ident, query_error, sql, text, timed};
+use super::{Connection, flag, flag_or, ident, query_error, sql, text, timed, xlsx};
 use crate::constant::{CHUNK_BYTES, INSERT_ROWS, STREAM_QUEUE_CHUNKS, STREAM_TIMEOUT_SEC};
 use crate::encode::{self, Raw};
 
 // format -> (media type, extension)
-const STREAM_FORMAT: [(&str, &str, &str); 4] = [("csv", "text/csv", "csv"), ("copy", "application/sql", "sql"), ("insert", "application/sql", "sql"), ("jsonl", "application/x-ndjson", "jsonl")];
+const STREAM_FORMAT: [(&str, &str, &str); 6] = [
+    ("csv", "text/csv; charset=utf-8", "csv"),
+    ("copy", "application/sql; charset=utf-8", "sql"),
+    ("insert", "application/sql; charset=utf-8", "sql"),
+    ("json", "application/json; charset=utf-8", "json"),
+    ("jsonl", "application/x-ndjson; charset=utf-8", "jsonl"),
+    ("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
+];
 
 // Errors before the first rows answered as errors, not a broken download.
 // csv: row-reading SQL via COPY; other row-returning SQL (SHOW, EXPLAIN) read as text. copy, insert, jsonl: row-reading SQL only.
@@ -32,7 +39,7 @@ pub async fn stream(connection: &Connection, body: &Value) -> Result<Response, S
     let Some((_, media_type, extension)) = STREAM_FORMAT.iter().find(|(name, _, _)| *name == file_format) else { return Err(format!("unknown file format: {file_format}")) };
     let select = select_body(&sql).map(str::to_string);
     if file_format != "csv" && select.is_none() {
-        return Err("SQL dumps and JSON Lines need SQL that reads rows (SELECT, WITH, VALUES or TABLE)".to_string());
+        return Err("SQL dumps, JSON and Excel need SQL that reads rows (SELECT, WITH, VALUES or TABLE)".to_string());
     }
     let table_name = text(body, "table_name").to_string();
     let is_create = flag_or(body, "is_create", true);
@@ -46,6 +53,8 @@ pub async fn stream(connection: &Connection, body: &Value) -> Result<Response, S
             match (file_format.as_str(), select) {
                 ("csv", select) => csv_send(&client, &sql, select.as_deref(), is_read_only, &sender).await,
                 ("jsonl", Some(select)) => jsonl_send(&client, &select, &sender).await,
+                ("json", Some(select)) => json_send(&client, &select, &sender).await,
+                ("xlsx", Some(select)) => xlsx_send(&client, &select, &sender).await,
                 (_, Some(select)) => dump_send(&client, &select, &file_format, &table_name, is_create, &sender).await,
                 (_, None) => Ok(()),
             }
@@ -60,7 +69,7 @@ pub async fn stream(connection: &Connection, body: &Value) -> Result<Response, S
     };
     let chunks = stream::iter(first).chain(stream::unfold(receiver, |mut receiver| async move { receiver.recv().await.map(|chunk| (chunk, receiver)) }));
     let headers = [
-        (header::CONTENT_TYPE, format!("{media_type}; charset=utf-8")),
+        (header::CONTENT_TYPE, media_type.to_string()),
         (header::CONTENT_DISPOSITION, format!("attachment; filename=\"query-result-all.{extension}\"")),
         (header::CACHE_CONTROL, "no-store".to_string()),
     ];
@@ -151,6 +160,48 @@ async fn jsonl_send(client: &tokio_postgres::Client, select: &str, sender: &Send
 }
 
 // Quoted target: schema.table when typed so (plain names both sides), else one name; empty -> query_result.
+// one JSON array of the rows as objects, a line each
+async fn json_send(client: &tokio_postgres::Client, select: &str, sender: &Sender) -> Result<(), String> {
+    let rows = client.query_raw(&format!("SELECT row_to_json(pgquark_query)::text FROM ({select}\n) AS pgquark_query"), NO_PARAMETERS).await.map_err(query_error)?;
+    let mut rows = std::pin::pin!(rows);
+    let mut out = b"[".to_vec();
+    let mut is_first = true;
+    while let Some(row) = rows.try_next().await.map_err(query_error)? {
+        out.extend_from_slice(if is_first { b"\n" } else { b",\n" });
+        is_first = false;
+        out.extend_from_slice(row.get::<_, Raw>(0).0.unwrap_or_default());
+        if out.len() >= CHUNK_BYTES {
+            send(sender, std::mem::take(&mut out)).await?;
+        }
+    }
+    out.extend_from_slice(b"\n]\n");
+    send(sender, out).await
+}
+
+// one sheet: the query's column names, then its rows (numbers as numbers, the rest as text), up to Excel's limit
+async fn xlsx_send(client: &tokio_postgres::Client, select: &str, sender: &Sender) -> Result<(), String> {
+    let wrapped = format!("SELECT * FROM ({select}\n) AS pgquark_query");
+    let columns: Vec<String> = client.prepare(&wrapped).await.map_err(query_error)?.columns().iter().map(|column| column.name().to_string()).collect();
+    let rows = client
+        .query_raw(&format!("SELECT json_build_array(VARIADIC ARRAY(SELECT value FROM json_each(row_to_json(pgquark_query))))::text FROM ({select}\n) AS pgquark_query"), NO_PARAMETERS)
+        .await
+        .map_err(query_error)?;
+    let mut rows = std::pin::pin!(rows);
+    let mut book = xlsx::Workbook::new(&columns)?;
+    while let Some(row) = rows.try_next().await.map_err(query_error)? {
+        if book.is_full() {
+            break;
+        }
+        let values: Vec<Value> = serde_json::from_slice(row.get::<_, Raw>(0).0.unwrap_or(b"[]")).map_err(|error| error.to_string())?;
+        book.row(&values)?;
+        if book.ready() >= CHUNK_BYTES {
+            send(sender, book.take()).await?;
+        }
+    }
+    book.finish()?;
+    send(sender, book.take()).await
+}
+
 fn dump_target(table_name: &str) -> Result<String, String> {
     let name = Some(table_name.trim()).filter(|name| !name.is_empty()).unwrap_or("query_result");
     let is_plain = |part: &str| !part.is_empty() && part.chars().all(|character| character.is_ascii_alphanumeric() || character == '_') && !part.starts_with(|first: char| first.is_ascii_digit());

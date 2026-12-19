@@ -42,6 +42,15 @@ fn http(server: &Server, method: &str, path: &str, body: &str) -> (u16, String) 
     (status, body)
 }
 
+// a binary answer (an .xlsx): its raw bytes
+fn http_bytes(server: &Server, body: &str) -> Vec<u8> {
+    let mut stream = TcpStream::connect(("127.0.0.1", server.port)).expect("connects");
+    write!(stream, "POST /{}/api HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", server.token, body.len()).expect("sent");
+    let mut answer = Vec::new();
+    stream.read_to_end(&mut answer).expect("read");
+    answer
+}
+
 fn api(server: &Server, body: serde_json::Value) -> serde_json::Value {
     let (status, text) = http(server, "POST", &format!("/{}/api", server.token), &body.to_string());
     let answer: serde_json::Value = serde_json::from_str(&text).unwrap_or_else(|_| panic!("JSON from {body}: {text}"));
@@ -116,6 +125,19 @@ fn browses_edits_and_queries_a_database() {
         http(&server, "POST", &format!("/{}/api", server.token), &serde_json::json!({"action": "stream", "sql": "SELECT id, name FROM quark_test.item ORDER BY id", "file_format": "csv"}).to_string());
     assert_eq!(status, 200, "{csv}");
     assert!(csv.contains("2500"), "the last row is there");
+    let (status, json) =
+        http(&server, "POST", &format!("/{}/api", server.token), &serde_json::json!({"action": "stream", "sql": "SELECT id FROM quark_test.item ORDER BY id", "file_format": "json"}).to_string());
+    assert_eq!(status, 200, "{json}");
+    assert!(json.contains("[\n{\"id\":1},\n") && json.contains("{\"id\":2500}\n]"), "a JSON array of every row");
+    let xlsx = http_bytes(&server, &serde_json::json!({"action": "stream", "sql": "SELECT id, 'a & b' AS label FROM quark_test.item ORDER BY id", "file_format": "xlsx"}).to_string());
+    let has = |needle: &[u8]| xlsx.windows(needle.len()).any(|window| window == needle);
+    assert!(has(b"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"), "served as Excel");
+    assert!(has(b"PK\x03\x04") && has(b"PK\x05\x06"), "a whole ZIP");
+    assert!(has(b"<c><v>2500</v></c>") && has(b"a &amp; b"), "every row, numbers as numbers, text escaped");
+
+    // the map: every column and foreign key, for completions and the diagram
+    let map = api(&server, serde_json::json!({"action": "map"}));
+    assert!(map["columns"].as_array().expect("columns").iter().any(|column| column[0] == "quark_test" && column[1] == "item" && column[2] == "id"), "{map}");
 
     api(&server, serde_json::json!({"action": "query", "sql": "DROP SCHEMA quark_test CASCADE", "is_confirmed": true}));
 }
