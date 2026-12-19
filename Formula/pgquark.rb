@@ -2,28 +2,28 @@
 class Pgquark < Formula
   desc "Fast, safe Postgres client in your browser, from one small binary"
   homepage "https://github.com/atom36942/pgquark"
-  version "0.2.0"
+  version "0.3.0"
   license "MIT"
 
   on_macos do
     on_arm do
-      url "https://github.com/atom36942/pgquark/releases/download/v0.2.0/pgquark-0.2.0-aarch64-apple-darwin.tar.gz"
-      sha256 "fae7f6b276e5b5b36d1707f061e9d9fc76a2f5a325fadd2d688e87e1d3e9a890"
+      url "https://github.com/atom36942/pgquark/releases/download/v0.3.0/pgquark-0.3.0-aarch64-apple-darwin.tar.gz"
+      sha256 "f18dda10d1064d9314db33b70c43ffa26d47f280590cca9318b16a11f28f4de4"
     end
     on_intel do
-      url "https://github.com/atom36942/pgquark/releases/download/v0.2.0/pgquark-0.2.0-x86_64-apple-darwin.tar.gz"
-      sha256 "418330f0388a3316959c49cd2553a0d68c6f058ffb7dca25887ec788df776ee6"
+      url "https://github.com/atom36942/pgquark/releases/download/v0.3.0/pgquark-0.3.0-x86_64-apple-darwin.tar.gz"
+      sha256 "58c12a9d27b8fc28300c9dac127b3e9a97e7f8f8da9bb8eeb960c4f252116604"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/atom36942/pgquark/releases/download/v0.2.0/pgquark-0.2.0-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "085d57dcdbbd4c95d146aac056e27dc8e276dce46abbec93ffd9fc2f3e7a42f4"
+      url "https://github.com/atom36942/pgquark/releases/download/v0.3.0/pgquark-0.3.0-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "e53aaad09d17c3fca92d70edf58ce949ee4fe8e05f53c39a5d66acbf5205e446"
     end
     on_intel do
-      url "https://github.com/atom36942/pgquark/releases/download/v0.2.0/pgquark-0.2.0-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "28568153784f26a5c7b472ca131c16d2672e69b60dfeaa3285428dcd63629557"
+      url "https://github.com/atom36942/pgquark/releases/download/v0.3.0/pgquark-0.3.0-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "27f0de26be07b6fdeccce3a389f054cd179fe12ee347160adb7e6c6eae3bad9c"
     end
   end
 
