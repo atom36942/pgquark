@@ -241,7 +241,7 @@ body.more-open .tab.on{background:transparent;color:var(--nav-fg)}    /* only on
 #tools .pagenav{gap:2px}
 #tools .pagenum{min-width:0;padding:0 4px;font-size:12px;white-space:nowrap}
 #tools #pagesize{height:26px;min-width:0;margin:0 2px;padding:2px 28px 2px 8px;font-size:12px}
-#filterbtn.on,#filterbtn.on:hover:not(:disabled){background:var(--sel);border-color:var(--sel);color:var(--sel-fg)}    /* a filter is applied */
+#filterbtn.on,#filterbtn.on:hover:not(:disabled),#rowdetail.on,#rowdetail.on:hover:not(:disabled){background:var(--sel);border-color:var(--sel);color:var(--sel-fg)}    /* a filter is applied */
 #fclearbtn:not(:disabled){color:var(--err);border-color:color-mix(in srgb,var(--err) 45%,transparent)}    /* red while a filter is on: one click clears it */
 #fclearbtn:not(:disabled):hover{background:var(--err);border-color:var(--err);color:#fff}
 #fslow{display:flex;align-items:center;gap:8px;flex:none;padding:5px 12px;font-size:12px;color:#7a4a00;background:#fff6e0;border-bottom:1px solid #f1dfb0}
@@ -341,7 +341,7 @@ body.more-open .tab.on{background:transparent;color:var(--nav-fg)}    /* only on
 #rp-resize:hover,#rp-resize.dragging{background:var(--nav)}
 .rp-head{display:flex;align-items:center;gap:4px;min-height:52px;padding:6px 8px 6px 14px;border-bottom:1px solid var(--card-line);
   background:var(--th-bg)}    /* the same band as the grid card's header: which table and which row */
-.rp-title{flex:1 1 auto;min-width:72px;max-width:62%}    /* the title keeps room; the filter box gives way first */
+.rp-title{flex:1 1 auto;min-width:48px;max-width:62%}    /* the title keeps room; the filter box gives way first */
 .rp-title b{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rowpanel .iconbtn{width:26px;height:26px;flex:none}    /* never squeezed by a long title */
 #rp-delete:not(:disabled):hover{color:var(--err);border-color:var(--err)}
@@ -853,6 +853,7 @@ dialog.fm .ft{box-sizing:border-box;min-height:54px;align-items:center;flex-wrap
               <button class="iconbtn" id="rowrefresh" title="Refresh table data" aria-label="Refresh table data"></button>
               <button class="iconbtn" id="rowcsv" title="Download the rows on this page as CSV" aria-label="Download the rows on this page as CSV" disabled></button>
               <button class="iconbtn" id="rowadd" title="Add a row" aria-label="Add a row" disabled></button>
+              <button class="iconbtn" id="rowdetail" title="Row details (⌘I, or double-click a row)" aria-label="Row details" aria-pressed="false"></button>
             </div>
             <div class="gh-group" aria-label="Filter">
               <button class="iconbtn" id="filterbtn" title="Filter rows" aria-label="Filter rows"></button>
@@ -875,6 +876,7 @@ dialog.fm .ft{box-sizing:border-box;min-height:54px;align-items:center;flex-wrap
             <button type="button" class="iconbtn" id="rp-next" title="Next row (↓)" aria-label="Next row"></button>
             <button type="button" class="iconbtn" id="rp-download" title="Download this row as CSV, one line per column" aria-label="Download this row as CSV"></button>
             <button type="button" class="iconbtn" id="rp-delete" aria-label="Delete this row"></button>
+            <button type="button" class="iconbtn" id="rp-close" title="Close (Esc)" aria-label="Close row details"></button>
           </div>
           <div class="rp-body" id="rp-body"></div>
         </aside>
@@ -1091,11 +1093,12 @@ const icon = name => ({
   chevronRight:'<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>',
   search:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   download:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>',
+  panelRight:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>',
   panelLeftOpen:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="12 15 15 12 12 9"/></svg>'
 })[name];
 const sqlEscape=value=>String(value??'').replace(/[&<>]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]));
 const vp=$('vp'), inner=$('inner'), headEl=$('head'), canvas=$('canvas'), rowsEl=$('rows');
-const RP={index:-1,row:null,table:''};    // the row shown in the row panel (index -1: closed)
+const RP={index:-1,row:null,table:'',want:getStored('rowPanel')==='open'};    // the selected row (index -1: none); want: the panel is shown (closed by default, the choice remembered)
 const menuItem=(b,name,label)=>{ b.innerHTML=icon(name); b.append(label); };    // a More menu item: its icon, then its label
 menuItem($('dbinfo'),'info','Database info'); menuItem($('health'),'heartbeat','Database health'); menuItem($('server'),'server','Database server'); menuItem($('reload'),'refresh','Refresh');
 $('rowrefresh').innerHTML=icon('refresh');
@@ -2192,12 +2195,6 @@ function openCellValue(column,rawValue,copiedMessage='Cell value copied',type=''
 let dlgSeq=0;
 const sameDialog=seq=>seq===dlgSeq&&$('dlg').open;
 $('dlg').addEventListener('close',()=>{ dlgSeq++; if($('dlg').open) return; $('dlg').classList.remove('structured','fm-editing','fm','cf'); });    // reopened meanwhile: keep the new modal's classes
-rowsEl.addEventListener('dblclick', e=>{
-  const td=e.target.closest('.td'); if(!td) return;
-  const c=+td.dataset.c;
-  fullRow(+td.parentElement.dataset.i).then(row=>{ if(row) openField(S.cols[c],c,row); }).catch(err=>alertBox('Could not read the row',err.message));
-    // the same field modal as the row panel (a query result's has no Edit)
-});
 
 /* ==== edit a cell ==== */
 // one value of one table row, edited in the row panel and found by its primary key; the server repeats every check and refuses a cell changed since it was loaded
@@ -2232,13 +2229,19 @@ for(const table of document.querySelectorAll('.detail-grid')) table.tBodies[0].a
 // one row's fields beside the grid: open from the button on a row's left edge; ↑/↓ move between rows, Esc closes
 $('qicon').innerHTML=icon('search'); $('qdownload').innerHTML=icon('download');
 $('rp-prev').innerHTML=icon('chevronUp'); $('rp-next').innerHTML=icon('chevronDown');
-$('rp-delete').innerHTML=icon('trash');
+$('rp-delete').innerHTML=icon('trash'); $('rp-close').innerHTML=icon('close'); $('rowdetail').innerHTML=icon('panelRight');
 // a click on a cell opens its row here; selecting text to copy does not
 rowsEl.addEventListener('click', e=>{
   const td=e.target.closest('.td'); if(!td||!S.cols.length) return;
   if(String(window.getSelection()||'')) return;
   const tr=td.parentElement; if(tr.hidden) return;
-  rowPanelOpen(+tr.dataset.i);
+  rowPanelOpen(+tr.dataset.i);    // selects the row; shows it too when the panel is open
+});
+rowsEl.addEventListener('dblclick', e=>{
+  const td=e.target.closest('.td'); if(!td||!S.cols.length) return;
+  const tr=td.parentElement; if(tr.hidden) return;
+  window.getSelection()?.removeAllRanges();    // a double-click selects a word; the panel is what was meant
+  rowPanelOpen(+tr.dataset.i, true);
 });
 // drag the panel's left edge to widen it for long values; the width is remembered, double-click resets it (capped as in --rp-eff: the grid card keeps room for its header)
 {
@@ -2248,12 +2251,25 @@ rowsEl.addEventListener('click', e=>{
     set:px=>{ const w=Math.round(Math.max(300, Math.min(rpHost().clientWidth-540, px))); root.setProperty('--rp-w', w+'px'); return w; },
     save:px=>setStored('rowPanelWidth', px), reset:()=>{ root.removeProperty('--rp-w'); setStored('rowPanelWidth', undefined); }});
 }
-function rowPanelOpen(index){
+// the panel is shown only when asked for (double-click, Enter, ⌘I, the Row details button) and stays shown until closed (Esc, ×, ⌘I);
+// while it is closed a click or ↑/↓ still selects a row, which Enter then opens
+function rowPanelWant(on){
+  RP.want=on; setStored('rowPanel', on?'open':undefined);
+  $('rowdetail').classList.toggle('on', on); $('rowdetail').setAttribute('aria-pressed', String(on));
+}
+function rowPanelShow(){
+  if(!S.cols.length&&!S.table) return;
+  if(S.total) rowPanelOpen(RP.index>=0?RP.index:0, true);
+  else if(S.table&&!S.local){ rowPanelWant(true); rowPanelEmpty(); }
+}
+function rowPanelHide(){ rowPanelWant(false); const index=RP.index; rowPanelClose(); if(index>=0&&index<S.total) rowPanelOpen(index); }    // the row stays selected
+function rowPanelOpen(index, show){
   if(index<0||index>=S.total) return;
   const row=rowAt(index); if(!row) return;
-  const isNew=RP.index<0;
+  if(show) rowPanelWant(true);
+  const isNew=RP.index<0||$('rowpanel').hidden;
   Object.assign(RP,{index,row,table:S.table});
-  $('rowpanel').hidden=false; rpHost().classList.add('rp-open');
+  if(RP.want){ $('rowpanel').hidden=false; rpHost().classList.add('rp-open'); }
   if(isNew) $('rp-search').value='';
   // keep the row in view as ↑/↓ move through the table
   if(S.scale<=1.0001){
@@ -2261,14 +2277,16 @@ function rowPanelOpen(index){
     if(y<vp.scrollTop||y+ROW_H>vp.scrollTop+vp.clientHeight-ROW_H) vp.scrollTop=Math.max(0,y-vp.clientHeight/2);
   }
   lastFirst=-1; render(true);
+  if(!RP.want) return;
   rowPanelDraw();
   if(isNew) $('rp-body').scrollTop=0;
   if(cutRows.has(row)) fullRow(index).then(full=>{ if(full && RP.index===index) rowPanelDraw();
     }).catch(err=>{ if(RP.index===index) alertBox('Could not read the row',err.message); });    // a fresh panel starts at the first field; moving between rows keeps the place
 }
-// a table's rows always open with the first row in the panel, so every table has the same layout; a table without rows keeps the panel with "No rows";
+// while the panel is wanted, a table's rows open with the first row in the panel, so every table has the same layout; a table without rows keeps the panel with "No rows";
 // a query result opens its first row the same way, and one without rows (UPDATE, DDL) has no panel
 function rowPanelAuto(){
+  if(!RP.want){ rowPanelClose(); return; }    // closed until asked for
   if(S.local){ RP.index=-1; if(S.total) rowPanelOpen(0); else rowPanelClose(); return; }
   if(!S.table) return;
   if(!S.total){ rowPanelEmpty(); return; }
@@ -2683,6 +2701,16 @@ $('rp-delete').onclick=()=>{
     }catch(e){ alertBox('Delete failed', e.message); }
   }});
 };
+$('rp-close').onclick=rowPanelHide;
+$('rowdetail').onclick=()=>RP.want?rowPanelHide():rowPanelShow();
+$('rowdetail').classList.toggle('on', RP.want); $('rowdetail').setAttribute('aria-pressed', String(RP.want));
+document.addEventListener('keydown', e=>{
+  if(document.querySelector('dialog[open]')||!$('moremenu').hidden||!$('optmenu').hidden||!rpHost().closest('.view')?.classList.contains('on')) return;
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='i'){ e.preventDefault(); RP.want?rowPanelHide():rowPanelShow(); return; }
+  if(e.target.closest('input,textarea,select,[contenteditable]')) return;
+  if(e.key==='Escape'&&!$('rowpanel').hidden){ e.preventDefault(); rowPanelHide(); return; }
+  if(e.key==='Enter'&&$('rowpanel').hidden&&RP.index>=0&&!e.target.closest('button,a')){ e.preventDefault(); rowPanelOpen(RP.index, true); return; }
+});
 document.addEventListener('keydown', e=>{
   if(RP.index<0||$('dlg').open||!$('moremenu').hidden||!$('optmenu').hidden||!rpHost().closest('.view')?.classList.contains('on')) return;    // Esc closes an open More menu first
   if(e.target.closest('input,textarea,select,[contenteditable]')) return;

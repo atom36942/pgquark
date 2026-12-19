@@ -4,6 +4,8 @@
 - One teal accent in both themes, for the main buttons, selected rows, the open table, active filters and the keyboard focus ring; red only for delete and errors.
 - The dark theme follows the system until you choose one in the More menu.
 - Darker secondary text, so labels and counts are readable; a teal row hover in place of yellow; disabled buttons show plain grey.
+- The row panel is closed by default, so the grid has the full width. Double-click a row, press Enter on the selected row, press ⌘I or use the new Row details button to open it; Esc, its × or ⌘I close it. pgquark remembers whether you left it open. A click or ↑/↓ selects a row either way.
+- Double-clicking a cell opens the row panel; a single value opens in its own dialog from the panel, as before.
 
 ## 0.1.0 (2026-12-18)
 First release.
