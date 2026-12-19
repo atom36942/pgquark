@@ -2,6 +2,8 @@
 
 ## Unreleased
 - SQL is back as a sidebar tab after Matviews, with your history beside the editor; the header's SQL button is gone.
+- One search: the sidebar's. It filters the open schema's list and, under it, lists matches from every other schema; ⌘K focuses it, ↑/↓ and Enter open a result. The separate Jump to table window and button are gone, and so is `/`.
+- Read-only is switched only from its badge in the header (no longer also in the ☰ menu).
 
 ## 0.2.0 (2026-12-19)
 - Any Postgres server's encryption, as psql reads the URL: `sslmode` disable, allow, prefer, require, verify-ca or verify-full; `sslrootcert` for a server's own CA (a file, or `system`); `sslcert` and `sslkey` for a client certificate. As in psql, prefer (the default) and require encrypt without checking the certificate, so cloud and self-signed servers connect; verify-ca and verify-full check it. A refused certificate says what to do.

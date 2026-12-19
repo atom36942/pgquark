@@ -540,20 +540,6 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .cmp-item .cmp-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .cmp-item .cmp-kind{flex:none;font:11px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--dim)}
 .cmp-item.on .cmp-kind{color:inherit;opacity:.8}
-/* ⌘K: jump to any table, view or materialized view of any schema */
-#jump{width:min(560px,92vw);margin:12vh auto auto;padding:0}
-#jump input{width:100%;height:46px;padding:0 16px;border:0;border-bottom:1px solid var(--line);border-radius:0;font-size:15px;background:var(--bg)}
-#jump input:focus{border-color:var(--line)}
-#jump-list{max-height:52vh;overflow:auto;padding:6px}
-.jump-item{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;cursor:pointer}
-.jump-item.on{background:var(--side-on);color:var(--side-on-fg)}
-.jump-item .jump-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.jump-item .jump-name small{font-weight:400;color:var(--dim);margin-right:1px}
-.jump-item.on .jump-name small{color:inherit;opacity:.75}
-.jump-item .jump-kind{flex:none;font-size:11px;color:var(--dim)}
-.jump-item.on .jump-kind{color:inherit;opacity:.8}
-.jump-empty{padding:14px 10px;color:var(--dim);font-size:12.5px}
-.jump-foot{padding:7px 14px;border-top:1px solid var(--line);font-size:11px;color:var(--dim);background:var(--side)}
 dialog .hd{padding:13px 18px;border-bottom:1px solid var(--line);background:var(--rp-head);font-weight:600;font-size:14px;
   display:flex;align-items:center;gap:10px}
 dialog .hd .title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -793,15 +779,17 @@ dialog.fm .ft{box-sizing:border-box;min-height:54px;align-items:center;flex-wrap
 #tabs .hd-btn:hover:not(:disabled),#tabs #optmore:hover:not(:disabled),#tabs #optmore[aria-expanded=true]{background:var(--hl);color:var(--fg);border-color:var(--line)}
 #tabs .hd-btn svg,#tabs #optmore svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hd-ico{display:inline-flex}
-#tabs #hd-search{color:var(--dim);min-width:190px}
-#tabs #hd-search kbd{margin-left:auto}
 #tabs #hd-mode{color:var(--dim)}
 #tabs #hd-mode.writes{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 55%,transparent)}
 #tabs #optmore{width:30px;padding:0;justify-content:center}
 #tabs #optmore::after{display:none}
 kbd{display:inline-block;min-width:18px;padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;
   font:500 10.5px/14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--dim);text-align:center;background:var(--bg)}
-@media (max-width:900px){#tabs .hd-label{display:none} #tabs #hd-search{min-width:0} #tabs #hd-search kbd{display:none}}
+@media (max-width:900px){#tabs .hd-label{display:none}}
+.obj.kb{background:var(--hl);box-shadow:inset 2px 0 0 var(--sel)}
+.obj-group{padding:10px 12px 4px;font-size:10.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);border-top:1px solid var(--line);margin-top:4px}
+.obj-far .nm small{color:var(--dim);font-size:inherit}
+.obj-kind{flex:none;font-size:10.5px;color:var(--dim)}
 /* the sidebar: the database on top (a click shows its URL), the schema, text tabs, the filter, the list */
 #dbline{background:var(--bg);color:var(--fg);border-bottom:1px solid var(--line)}
 #dbline::after{display:none}
@@ -867,7 +855,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;border:1px solid var(--l
     </div>
     <div class="search" id="tablesearch" hidden>
       <span class="search-icon" id="qicon" aria-hidden="true"></span>
-      <input id="q" type="search" placeholder="Filter   /" aria-label="Search the list (⌘K jumps to any table of any schema)" autocomplete="off" spellcheck="false"/>
+      <input id="q" type="search" placeholder="Search   ⌘K" aria-label="Search tables, views and materialized views in every schema (⌘K)" autocomplete="off" spellcheck="false"/>
       <button id="qclr" title="Clear" aria-label="Clear the search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     </div>
     <div id="sidecard">
@@ -901,7 +889,6 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;border:1px solid var(--l
         <div class="tab" data-v="server" hidden>Database server</div>
         <div class="tab" data-v="diagram" hidden>Relationships</div>
       </div>
-      <button type="button" class="hd-btn conn-hd" id="hd-search" title="Jump to any table, view or materialized view" hidden><span class="hd-ico" data-icon="search"></span><span class="hd-label">Jump to table</span><kbd>⌘K</kbd></button>
       <button type="button" class="hd-btn conn-hd" id="hd-mode" hidden></button>
       <button id="optmore" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="optmenu" aria-label="Menu" title="Menu"></button>
       <button id="connbtn" hidden>Connect</button>
@@ -1144,7 +1131,7 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;border:1px solid var(--l
 
 <div id="optmenu" role="menu" aria-label="More" hidden>
   <button type="button" role="menuitem" tabindex="-1" id="theme">Dark theme</button>
-  <button type="button" role="menuitem" tabindex="-1" class="conn-only" id="readonly" hidden>Allow writes</button>
+  <button type="button" role="menuitem" tabindex="-1" id="readonly" hidden>Allow writes</button>
   <button type="button" role="menuitem" tabindex="-1" class="conn-only" id="dbinfo" hidden>Database info</button>
   <button type="button" role="menuitem" tabindex="-1" class="conn-only" id="health" hidden>Database health</button>
   <button type="button" role="menuitem" tabindex="-1" class="conn-only" id="server" hidden>Database server</button>
@@ -1159,8 +1146,8 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;border:1px solid var(--l
   <div class="keys-head"><b>Keyboard shortcuts</b><button class="iconbtn" value="close" aria-label="Close">✕</button></div>
   <table class="keys-table"><tbody>
     <tr><th colspan="2">Anywhere</th></tr>
-    <tr><td><kbd>⌘</kbd><kbd>K</kbd></td><td>Jump to any table, view or materialized view</td></tr>
-    <tr><td><kbd>/</kbd></td><td>Filter the sidebar list</td></tr>
+    <tr><td><kbd>⌘</kbd><kbd>K</kbd></td><td>Search tables, views and materialized views in every schema</td></tr>
+    <tr><td><kbd>↑</kbd><kbd>↓</kbd> <kbd>Enter</kbd></td><td>In the search: choose and open</td></tr>
     <tr><td><kbd>⌘</kbd><kbd>B</kbd></td><td>Show or hide the sidebar</td></tr>
     <tr><td><kbd>?</kbd></td><td>This list</td></tr>
     <tr><th colspan="2">Table</th></tr>
@@ -1190,11 +1177,6 @@ kbd{display:inline-block;min-width:18px;padding:1px 5px;border:1px solid var(--l
   <div class="ft"><button type="button" id="fclr" hidden>Clear all</button><button value="cancel">Cancel</button><button type="button" class="primary" id="fgo">Apply</button></div>
 </form></dialog>
 <div id="complete" role="listbox" aria-label="Completions" hidden></div>
-<dialog id="jump" aria-label="Jump to a table">
-  <input type="search" id="jump-q" placeholder="Jump to a table, view or materialized view…" aria-label="Jump to" autocomplete="off" spellcheck="false" role="combobox" aria-controls="jump-list" aria-expanded="true">
-  <div id="jump-list" role="listbox"></div>
-  <div class="jump-foot">↑↓ choose · Enter open · Esc close</div>
-</dialog>
 <dialog id="dlg"><form method="dialog">
   <div class="hd"><div class="hd-t" id="dlg-t"></div><button value="cancel" class="dlg-x" formnovalidate aria-label="Close" title="Close"><svg
     viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="bd" id="dlg-b"></div>
@@ -1421,12 +1403,12 @@ async function api(body){
   };
 })();
 
-/* ==== ⌘K: jump to any object of any schema ==== */
-// every table, view and materialized view the database has, matched by its letters in order (`ordcus` finds shop.order_customer);
-// a name that starts with or holds what is typed comes first; Enter opens it, switching schema and side tab as needed
+/* ==== search: the open schema, then every other ==== */
+// The sidebar search is the one search: it filters the open schema's list and, under it, lists the matches in every other schema
+// (tables, views and materialized views), matched by their letters in order (`ordcus` finds shop.order_customer). ⌘K focuses it;
+// ↑/↓ move, Enter opens, switching schema and side tab as needed.
 const JUMP_MAX=60;
 const JUMP_KINDS=['table','view','materialized_view'];
-let jumpItems=[], jumpAt=0;
 function jumpScore(text, term){
   if(!term) return 1;
   const at=text.indexOf(term);
@@ -1436,45 +1418,28 @@ function jumpScore(text, term){
   for(const ch of term){ const next=text.indexOf(ch, from); if(next<0) return 0; gaps+=next-from; from=next+1; }
   return 300-gaps-text.length;
 }
-function jumpDraw(){
-  const term=$('jump-q').value.trim().toLowerCase(), list=$('jump-list');
-  const all=[];
-  for(const [schema, kinds] of Object.entries(S.tree||{})) for(const kind of JUMP_KINDS) for(const o of (kinds[kind]||[])) all.push({schema, kind, name:o.name});
-  jumpItems=all.map(item=>({...item, score:jumpScore(`${item.schema}.${item.name}`.toLowerCase(), term)})).filter(item=>item.score>0)
-    .sort((a,b)=>b.score-a.score || (a.schema===S.schema?-1:b.schema===S.schema?1:0) || a.name.localeCompare(b.name)).slice(0, JUMP_MAX);
-  jumpAt=Math.min(jumpAt, Math.max(0, jumpItems.length-1));
-  list.textContent='';
-  if(!jumpItems.length){ list.appendChild(el('div','jump-empty', all.length ? 'Nothing matches' : 'This database has no tables or views')); return; }
-  jumpItems.forEach((item, index)=>{
-    const row=el('div','jump-item'+(index===jumpAt?' on':'')); row.setAttribute('role','option'); row.setAttribute('aria-selected', String(index===jumpAt));
-    const name=el('span','jump-name'); name.append(el('small',null,item.schema+'.'), item.name); name.title=`${item.schema}.${item.name}`;
-    row.append(name, el('span','jump-kind', getKindMeta(item.kind).singular));
-    row.onmousemove=()=>{ if(jumpAt!==index){ jumpAt=index; jumpDraw(); } };
-    row.onclick=()=>jumpOpen(item);
-    list.appendChild(row);
-  });
-  list.children[jumpAt]?.scrollIntoView({block:'nearest'});
+function searchFocus(){
+  if(!S.connected||document.querySelector('dialog[open]')||$('side').hidden) return;
+  if(S.sideTab==='sql') setSideTab('table');
+  $('q').focus(); $('q').select();
 }
-function jumpShow(){
-  if(!S.connected||document.querySelector('dialog[open]')) return;
-  $('jump-q').value=''; jumpAt=0; jumpDraw(); $('jump').showModal(); $('jump-q').focus();
+// the matches outside the open schema's list, best first
+function searchElsewhere(term){
+  const all=[];
+  for(const [schema, kinds] of Object.entries(S.tree||{})) for(const kind of JUMP_KINDS) for(const o of (kinds[kind]||[]))
+    if(!(schema===S.schema&&kind===(S.sideTab||'table'))) all.push({schema, kind, name:o.name});
+  return all.map(item=>({...item, score:jumpScore(`${item.schema}.${item.name}`.toLowerCase(), term)})).filter(item=>item.score>0)
+    .sort((a,b)=>b.score-a.score || a.schema.localeCompare(b.schema) || a.name.localeCompare(b.name)).slice(0, JUMP_MAX);
 }
 async function jumpOpen(item){
-  $('jump').close();
   if(S.schema!==item.schema){ S.schema=item.schema; setStored('schema', S.schema); $('schemapick').value=S.schema; S.dbInfo=null; S.dbCatalog={}; S.dbCatalogKind=''; }
   if((S.sideTab||'table')!==item.kind) setSideTab(item.kind, false);
   $('q').value=''; drawTree();
   await openObject(item.name, item.kind, 'rows');
   document.querySelector('.obj.on')?.scrollIntoView({block:'nearest'});
 }
-$('jump-q').oninput=()=>{ jumpAt=0; jumpDraw(); };
-$('jump-q').onkeydown=e=>{
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(jumpItems.length){ jumpAt=(jumpAt+(e.key==='ArrowDown'?1:-1)+jumpItems.length)%jumpItems.length; jumpDraw(); } }
-  else if(e.key==='Enter'){ e.preventDefault(); if(jumpItems[jumpAt]) jumpOpen(jumpItems[jumpAt]); }
-};
-$('jump').addEventListener('click', e=>{ if(e.target===$('jump')) $('jump').close(); });    // a click on the backdrop closes it
 addEventListener('keydown', e=>{
-  if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){ e.preventDefault(); if($('jump').open) $('jump').close(); else jumpShow(); }
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){ e.preventDefault(); searchFocus(); }
 });
 
 /* ==== query safety ==== */
@@ -1564,14 +1529,12 @@ async function doConnect(dsn){
 function disconnected(){ setConnected(false); }
 
 $('connbtn').onclick = $('disconnect').onclick = askDisconnect;
-$('hd-search').onclick = () => jumpShow();
 $('shortcuts').onclick = () => $('keys').showModal();
 // ? shows the shortcuts, / filters the sidebar: outside a field only
 addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'b' && S.connected) { e.preventDefault(); toggleSidebar(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input,textarea,select,[contenteditable]') || document.querySelector('dialog[open]')) return;
   if (e.key === '?') { e.preventDefault(); $('keys').showModal(); }
-  else if (e.key === '/' && S.connected && !$('tablesearch').hidden) { e.preventDefault(); $('q').focus(); $('q').select(); }
 });    // shown only while connected; connecting happens on the home screen
 
 function getSavedDsns(){
@@ -1834,7 +1797,20 @@ function renderTreeBatch(reset=false){
   if(reset) drawSideFoot(matches.length, S.sideItems.length, meta);
   if(reset && !matches.length){
     const empty=el('div','obj'); empty.style.cssText='color:var(--dim);cursor:default';
-    empty.textContent=term?`No matching ${meta.plural}`:`No ${meta.plural} in public`; box.appendChild(empty);
+    empty.textContent=term?`No matching ${meta.plural} in ${S.schema}`:`No ${meta.plural} in ${S.schema}`; box.appendChild(empty);
+  }
+  if(reset && term){
+    const others=searchElsewhere(term);
+    if(others.length){
+      box.appendChild(el('div','obj-group','Other schemas'));
+      for(const item of others){
+        const d=el('div','obj obj-far'); d.dataset.far='1';
+        const nm=el('span','nm'); nm.append(el('small',null,item.schema+'.'), item.name); nm.title=`${item.schema}.${item.name}`;
+        d.append(nm, el('span','obj-kind', item.kind==='table'?'':getKindMeta(item.kind).singular));
+        d.onclick=()=>jumpOpen(item);
+        box.appendChild(d);
+      }
+    }
   }
 }
 /* ==== SQL history: queries that ran with Execute (never a failed one), newest first, in the saved file (`SAVED.sql_history`), one list per database ==== */
@@ -1903,7 +1879,17 @@ $('tree').addEventListener('scroll', () => {
   if(box.scrollTop+box.clientHeight >= box.scrollHeight-60) renderTreeBatch();
 }, {passive:true});
 $('q').oninput = searchTables;
-$('q').onkeydown = e => { if(e.key==='Escape'){ $('q').value=''; searchTables(); } };
+$('q').onkeydown = e => {
+  if(e.key==='Escape'){ $('q').value=''; searchTables(); $('q').blur(); return; }
+  const items=[...$('tree').querySelectorAll('.obj[data-table],.obj[data-far]')];
+  if(!items.length) return;
+  let at=items.findIndex(x=>x.classList.contains('kb'));
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault(); items[at]?.classList.remove('kb');
+    at=at<0 ? (e.key==='ArrowDown'?0:items.length-1) : (at+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;
+    items[at].classList.add('kb'); items[at].scrollIntoView({block:'nearest'});
+  }else if(e.key==='Enter'){ e.preventDefault(); (items[at]||items[0]).click(); }
+};
 $('qclr').onclick = () => { $('q').value=''; searchTables(); $('q').focus(); };
 
 /* ==== query runner (the default view) ==== */

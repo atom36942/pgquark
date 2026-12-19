@@ -31,7 +31,7 @@ pgquark prints an address and opens it in your browser. That's it.
 
 | Area | What you get |
 |---|---|
-| Browse | Every schema; tables, views, materialized views; search; `⌘K` / `Ctrl+K` jumps to any table in any schema |
+| Browse | Every schema; tables, views, materialized views; one search across every schema (`⌘K` / `Ctrl+K`) |
 | Grid | Sort on any column, filters (`=`, `<>`, `<`, `>`, `LIKE`, `ILIKE`, `IS NULL` and more, joined by and/or), exact count, row panel |
 | Edit | Change a cell, add or delete a row, with a check against changes made meanwhile |
 | Table details | Columns, overview, indexes, constraints, triggers, policies, privileges, statistics, partitions, dependencies, DDL |
@@ -45,7 +45,7 @@ pgquark prints an address and opens it in your browser. That's it.
 | | |
 |---|---|
 | ![SQL with completions](docs/sql.png) | ![Relationships](docs/relationships.png) |
-| ![Jump to any table](docs/jump.png) | ![Dark theme](docs/grid-dark.png) |
+| ![Search every schema](docs/search.png) | ![Dark theme](docs/grid-dark.png) |
 
 ## Compared with
 
